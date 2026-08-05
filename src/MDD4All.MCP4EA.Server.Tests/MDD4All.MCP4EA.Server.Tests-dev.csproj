@@ -20,7 +20,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\MDD4All.MCP4EA.EaServer\MDD4All.MCP4EA.EaServer-dev.csproj" />
+    <ProjectReference Include="..\..\..\MDD4All.MCP4EA.EaServer\src\MDD4All.MCP4EA.EaServer\MDD4All.MCP4EA.EaServer-dev.csproj" />
   </ItemGroup>
 
   <ItemGroup>

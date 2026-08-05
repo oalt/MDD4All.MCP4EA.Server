@@ -1,0 +1,359 @@
+using System;
+using System.Collections.Generic;
+using System.Net;
+using System.Net.Http;
+using System.Net.Http.Json;
+using System.Text.Json;
+using MDD4All.MCP4EA.DataModels.Contracts;
+using MDD4All.MCP4EA.DataModels.Contracts.Mapping;
+using MDD4All.MCP4EA.DataModels.Contracts.Requests;
+
+namespace MDD4All.MCP4EA.Server.Repository
+{
+    // Thin HTTP proxy to MDD4All.MCP4EA.EaServer, the separate process that actually talks to
+    // Enterprise Architect's COM automation interface. This class keeps the exact same public
+    // method surface the previous, directly-COM-backed EaComRepository had, so Tools/*.cs and
+    // Resources/ModelResources.cs did not need to change at all - only this implementation did.
+    // The EA server must be started separately by the user; this class only ever communicates
+    // with it over HTTP, never touches EA's COM API directly.
+    public class EaComRepository
+    {
+        private static readonly JsonSerializerOptions SerializerOptions = new JsonSerializerOptions
+        {
+            PropertyNameCaseInsensitive = true
+        };
+
+        private readonly HttpClient _httpClient;
+
+        public EaComRepository(string eaServerUrl)
+        {
+            _httpClient = new HttpClient { BaseAddress = new Uri(eaServerUrl) };
+        }
+
+        public void OpenProject(string projectSource, string? username = null, string? password = null)
+        {
+            OpenProjectRequest request = new OpenProjectRequest { ProjectSource = projectSource, Username = username, Password = password };
+
+            PostVoid("/api/projects/open", request);
+        }
+
+        public IReadOnlyList<string> ListAvailableProjects()
+        {
+            List<string> result = GetJson<List<string>>("/api/projects");
+
+            return result;
+        }
+
+        public IReadOnlyList<ChildReference> GetRootPackages()
+        {
+            List<ChildReference> result = GetJson<List<ChildReference>>("/api/packages/root");
+
+            return result;
+        }
+
+        public PackageInfo GetPackage(string packageGuid)
+        {
+            PackageInfo result = GetJson<PackageInfo>($"/api/packages/{Uri.EscapeDataString(packageGuid)}");
+
+            return result;
+        }
+
+        public ElementInfo GetElement(string elementGuid)
+        {
+            ElementInfo result = GetJson<ElementInfo>($"/api/elements/{Uri.EscapeDataString(elementGuid)}");
+
+            return result;
+        }
+
+        public DiagramInfo GetDiagram(string diagramGuid)
+        {
+            DiagramInfo result = GetJson<DiagramInfo>($"/api/diagrams/{Uri.EscapeDataString(diagramGuid)}");
+
+            return result;
+        }
+
+        public ConnectorInfo GetConnector(string connectorGuid)
+        {
+            ConnectorInfo result = GetJson<ConnectorInfo>($"/api/connectors/{Uri.EscapeDataString(connectorGuid)}");
+
+            return result;
+        }
+
+        public byte[] RenderDiagramImage(string diagramGuid)
+        {
+            byte[] result = GetBytes($"/api/diagrams/{Uri.EscapeDataString(diagramGuid)}/image");
+
+            return result;
+        }
+
+        public PackageTreeNode GetPackageTree(string packageGuid, int maxDepth, bool includeElements, bool includeDiagrams, bool includeConnectors)
+        {
+            string path = $"/api/packages/{Uri.EscapeDataString(packageGuid)}/tree?maxDepth={maxDepth}&includeElements={includeElements}&includeDiagrams={includeDiagrams}&includeConnectors={includeConnectors}";
+            PackageTreeNode result = GetJson<PackageTreeNode>(path);
+
+            return result;
+        }
+
+        public IReadOnlyList<SearchResultItem> SearchElements(string query, string? type, string? scopePackageGuid)
+        {
+            string path = $"/api/search?query={Uri.EscapeDataString(query)}";
+
+            if (type is not null)
+            {
+                path += $"&type={Uri.EscapeDataString(type)}";
+            }
+
+            if (scopePackageGuid is not null)
+            {
+                path += $"&scopePackageGuid={Uri.EscapeDataString(scopePackageGuid)}";
+            }
+
+            List<SearchResultItem> result = GetJson<List<SearchResultItem>>(path);
+
+            return result;
+        }
+
+        public IReadOnlyList<ChildReference> FindElementUsages(string elementGuid)
+        {
+            List<ChildReference> result = GetJson<List<ChildReference>>($"/api/elements/{Uri.EscapeDataString(elementGuid)}/usages");
+
+            return result;
+        }
+
+        public PackageInfo CreatePackage(string parentPackageGuid, string name)
+        {
+            CreatePackageRequest request = new CreatePackageRequest { ParentPackageGuid = parentPackageGuid, Name = name };
+            PackageInfo result = PostJson<PackageInfo>("/api/packages", request);
+
+            return result;
+        }
+
+        public PackageInfo UpdatePackage(string packageGuid, string? name, string? notes)
+        {
+            UpdatePackageRequest request = new UpdatePackageRequest { Name = name, Notes = notes };
+            PackageInfo result = PutJson<PackageInfo>($"/api/packages/{Uri.EscapeDataString(packageGuid)}", request);
+
+            return result;
+        }
+
+        public void DeletePackage(string packageGuid)
+        {
+            DeleteVoid($"/api/packages/{Uri.EscapeDataString(packageGuid)}");
+        }
+
+        public ElementInfo CreateElement(string parentGuid, string type, string name, string? stereotype)
+        {
+            CreateElementRequest request = new CreateElementRequest { ParentGuid = parentGuid, Type = type, Name = name, Stereotype = stereotype };
+            ElementInfo result = PostJson<ElementInfo>("/api/elements", request);
+
+            return result;
+        }
+
+        public ElementInfo UpdateElement(string elementGuid, string? name, string? stereotype, string? notes)
+        {
+            UpdateElementRequest request = new UpdateElementRequest { Name = name, Stereotype = stereotype, Notes = notes };
+            ElementInfo result = PutJson<ElementInfo>($"/api/elements/{Uri.EscapeDataString(elementGuid)}", request);
+
+            return result;
+        }
+
+        public void DeleteElement(string elementGuid)
+        {
+            DeleteVoid($"/api/elements/{Uri.EscapeDataString(elementGuid)}");
+        }
+
+        public ElementInfo AddAttribute(string elementGuid, string name, string type)
+        {
+            AddAttributeRequest request = new AddAttributeRequest { Name = name, Type = type };
+            ElementInfo result = PostJson<ElementInfo>($"/api/elements/{Uri.EscapeDataString(elementGuid)}/attributes", request);
+
+            return result;
+        }
+
+        public ElementInfo AddOperation(string elementGuid, string name, string? returnType, IReadOnlyList<OperationParameterInfo>? parameters)
+        {
+            AddOperationRequest request = new AddOperationRequest
+            {
+                Name = name,
+                ReturnType = returnType,
+                Parameters = parameters is null ? null : new List<OperationParameterInfo>(parameters)
+            };
+            ElementInfo result = PostJson<ElementInfo>($"/api/elements/{Uri.EscapeDataString(elementGuid)}/operations", request);
+
+            return result;
+        }
+
+        public ElementInfo SetTaggedValue(string elementGuid, string tag, string value)
+        {
+            SetTaggedValueRequest request = new SetTaggedValueRequest { Tag = tag, Value = value };
+            ElementInfo result = PostJson<ElementInfo>($"/api/elements/{Uri.EscapeDataString(elementGuid)}/tagged-values", request);
+
+            return result;
+        }
+
+        public DiagramInfo CreateDiagram(string parentPackageGuid, string name, string diagramType)
+        {
+            CreateDiagramRequest request = new CreateDiagramRequest { ParentPackageGuid = parentPackageGuid, Name = name, DiagramType = diagramType };
+            DiagramInfo result = PostJson<DiagramInfo>("/api/diagrams", request);
+
+            return result;
+        }
+
+        public void DeleteDiagram(string diagramGuid)
+        {
+            DeleteVoid($"/api/diagrams/{Uri.EscapeDataString(diagramGuid)}");
+        }
+
+        public ConnectorInfo CreateConnector(string sourceElementGuid, string targetElementGuid, string type, string? name)
+        {
+            CreateConnectorRequest request = new CreateConnectorRequest { SourceElementGuid = sourceElementGuid, TargetElementGuid = targetElementGuid, Type = type, Name = name };
+            ConnectorInfo result = PostJson<ConnectorInfo>("/api/connectors", request);
+
+            return result;
+        }
+
+        public void DeleteConnector(string connectorGuid)
+        {
+            DeleteVoid($"/api/connectors/{Uri.EscapeDataString(connectorGuid)}");
+        }
+
+        public DiagramInfo AddElementToDiagram(string diagramGuid, string elementGuid, double? left, double? top)
+        {
+            AddElementToDiagramRequest request = new AddElementToDiagramRequest { ElementGuid = elementGuid, Left = left, Top = top };
+            DiagramInfo result = PostJson<DiagramInfo>($"/api/diagrams/{Uri.EscapeDataString(diagramGuid)}/objects", request);
+
+            return result;
+        }
+
+        public DiagramInfo RemoveElementFromDiagram(string diagramGuid, string elementGuid)
+        {
+            DiagramInfo result = DeleteJson<DiagramInfo>($"/api/diagrams/{Uri.EscapeDataString(diagramGuid)}/objects/{Uri.EscapeDataString(elementGuid)}");
+
+            return result;
+        }
+
+        private T GetJson<T>(string path)
+        {
+            T result;
+
+            HttpResponseMessage response = _httpClient.GetAsync(path).GetAwaiter().GetResult();
+            EnsureSuccess(response);
+            result = ReadJson<T>(response);
+
+            return result;
+        }
+
+        private T PostJson<T>(string path, object body)
+        {
+            T result;
+
+            HttpResponseMessage response = _httpClient.PostAsJsonAsync(path, body, SerializerOptions).GetAwaiter().GetResult();
+            EnsureSuccess(response);
+            result = ReadJson<T>(response);
+
+            return result;
+        }
+
+        private void PostVoid(string path, object body)
+        {
+            HttpResponseMessage response = _httpClient.PostAsJsonAsync(path, body, SerializerOptions).GetAwaiter().GetResult();
+            EnsureSuccess(response);
+        }
+
+        private T PutJson<T>(string path, object body)
+        {
+            T result;
+
+            HttpResponseMessage response = _httpClient.PutAsJsonAsync(path, body, SerializerOptions).GetAwaiter().GetResult();
+            EnsureSuccess(response);
+            result = ReadJson<T>(response);
+
+            return result;
+        }
+
+        private void DeleteVoid(string path)
+        {
+            HttpResponseMessage response = _httpClient.DeleteAsync(path).GetAwaiter().GetResult();
+            EnsureSuccess(response);
+        }
+
+        private T DeleteJson<T>(string path)
+        {
+            T result;
+
+            HttpResponseMessage response = _httpClient.DeleteAsync(path).GetAwaiter().GetResult();
+            EnsureSuccess(response);
+            result = ReadJson<T>(response);
+
+            return result;
+        }
+
+        private byte[] GetBytes(string path)
+        {
+            byte[] result;
+
+            HttpResponseMessage response = _httpClient.GetAsync(path).GetAwaiter().GetResult();
+            EnsureSuccess(response);
+            result = response.Content.ReadAsByteArrayAsync().GetAwaiter().GetResult();
+
+            return result;
+        }
+
+        private T ReadJson<T>(HttpResponseMessage response)
+        {
+            T result;
+
+            string content = response.Content.ReadAsStringAsync().GetAwaiter().GetResult();
+            T? deserialized = JsonSerializer.Deserialize<T>(content, SerializerOptions);
+            result = deserialized!;
+
+            return result;
+        }
+
+        // Maps a non-success EA-server response to the same exception types the old, directly
+        // COM-backed EaComRepository used to throw, so the unchanged catch blocks in Tools/*.cs
+        // still produce sensible McpExceptions.
+        private void EnsureSuccess(HttpResponseMessage response)
+        {
+            if (!response.IsSuccessStatusCode)
+            {
+                string errorMessage = ReadErrorMessage(response);
+
+                if (response.StatusCode == HttpStatusCode.NotFound)
+                {
+                    throw new EaEntityNotFoundException(errorMessage);
+                }
+
+                throw new InvalidOperationException(errorMessage);
+            }
+        }
+
+        private string ReadErrorMessage(HttpResponseMessage response)
+        {
+            string result;
+
+            string content = response.Content.ReadAsStringAsync().GetAwaiter().GetResult();
+
+            try
+            {
+                JsonDocument document = JsonDocument.Parse(content);
+                JsonElement messageElement;
+
+                if (document.RootElement.TryGetProperty("message", out messageElement))
+                {
+                    result = messageElement.GetString() ?? content;
+                }
+                else
+                {
+                    result = content;
+                }
+            }
+            catch (JsonException)
+            {
+                result = content;
+            }
+
+            return result;
+        }
+    }
+}

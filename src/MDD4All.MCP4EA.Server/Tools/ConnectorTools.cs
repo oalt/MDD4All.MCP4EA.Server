@@ -41,6 +41,29 @@ namespace MDD4All.MCP4EA.Server.Tools
             return result;
         }
 
+        [McpServerTool(Name = "update_connector", ReadOnly = false, Destructive = false, Idempotent = true, OpenWorld = false)]
+        [Description("Updates type, name and/or source role of an existing connector in place, without deleting and recreating it (which would drop its diagram placements). Omitted fields are left unchanged. For type \"Composition\" vs \"Aggregation\": EA stores both as Type=Aggregation, distinguished only by which end has the filled/hollow diamond; passing \"Composition\" here sets that marker on the connector's target (Supplier) end - the containing/whole element, per the create_connector convention where source is the contained/part element. sourceRole sets the Role of the connector's source (Client) end, e.g. for UML-correct ownership connectors where a property name belongs on the source-end role rather than on the connector's own Name.")]
+        public string UpdateConnector(
+            [Description("GUID of the connector to update.")] string connectorGuid,
+            [Description("New connector type, e.g. Association, Aggregation, Composition, Generalization, Dependency, Realization, or omit to leave unchanged.")] string? type = null,
+            [Description("New name, or omit to leave unchanged.")] string? name = null,
+            [Description("New role for the connector's source (Client) end, or omit to leave unchanged.")] string? sourceRole = null)
+        {
+            string result;
+
+            try
+            {
+                ConnectorInfo connectorInfo = _repository.UpdateConnector(connectorGuid, type, name, sourceRole);
+                result = JsonSerializer.Serialize(connectorInfo);
+            }
+            catch (Exception exception) when (exception is not McpException)
+            {
+                throw new McpException(exception.Message, exception);
+            }
+
+            return result;
+        }
+
         [McpServerTool(Name = "delete_connector", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false)]
         [Description("Deletes a connector from the model, including its placements on any diagrams. This cannot be undone.")]
         public string DeleteConnector([Description("GUID of the connector to delete.")] string connectorGuid)

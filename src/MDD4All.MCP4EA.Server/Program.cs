@@ -9,7 +9,28 @@ namespace MDD4All.MCP4EA.Server
 {
     public static class Program
     {
-        public static async Task Main(string[] args)
+        // A top-level guard against unhandled startup exceptions (e.g. a malformed
+        // --ea-server-url or a corrupted command-line argument), so a bad argument produces a
+        // clear stderr message and a non-zero exit code instead of a raw crash dump.
+        public static async Task<int> Main(string[] args)
+        {
+            int result;
+
+            try
+            {
+                await RunServer(args);
+                result = 0;
+            }
+            catch (Exception exception)
+            {
+                Console.Error.WriteLine($"MDD4All.MCP4EA.Server failed to start: {exception.Message}");
+                result = 1;
+            }
+
+            return result;
+        }
+
+        private static async Task RunServer(string[] args)
         {
             HostApplicationBuilder builder = Host.CreateApplicationBuilder(args);
 

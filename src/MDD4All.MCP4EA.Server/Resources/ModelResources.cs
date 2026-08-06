@@ -92,7 +92,7 @@ namespace MDD4All.MCP4EA.Server.Resources
             return result;
         }
 
-        [McpServerResource(UriTemplate = "ea://diagram/{guid}/image", Name = "diagram-image", MimeType = "image/bmp")]
+        [McpServerResource(UriTemplate = "ea://diagram/{guid}/image", Name = "diagram-image", MimeType = "image/png")]
         [Description("Rendered image of the diagram, useful to visually verify changes made through tools.")]
         public DataContent GetDiagramImage(string guid)
         {
@@ -101,7 +101,7 @@ namespace MDD4All.MCP4EA.Server.Resources
             try
             {
                 byte[] imageBytes = _repository.RenderDiagramImage(guid);
-                result = new DataContent(imageBytes, "image/bmp");
+                result = new DataContent(imageBytes, "image/png");
             }
             catch (Exception exception) when (exception is not McpException)
             {

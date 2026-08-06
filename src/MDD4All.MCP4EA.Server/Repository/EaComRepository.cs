@@ -4,6 +4,7 @@ using System.Net;
 using System.Net.Http;
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using MDD4All.MCP4EA.DataModels.Contracts;
 using MDD4All.MCP4EA.DataModels.Contracts.Mapping;
 using MDD4All.MCP4EA.DataModels.Contracts.Requests;
@@ -18,9 +19,14 @@ namespace MDD4All.MCP4EA.Server.Repository
     // with it over HTTP, never touches EA's COM API directly.
     public class EaComRepository
     {
+        // Kept identical to the EaServer-side JsonOptions (see Program.cs there) so both sides
+        // of the HTTP boundary agree on the wire format: enums as readable names instead of
+        // numbers, and null properties omitted instead of serialized as "null".
         private static readonly JsonSerializerOptions SerializerOptions = new JsonSerializerOptions
         {
-            PropertyNameCaseInsensitive = true
+            PropertyNameCaseInsensitive = true,
+            DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+            Converters = { new JsonStringEnumConverter() }
         };
 
         private readonly HttpClient _httpClient;
@@ -208,6 +214,14 @@ namespace MDD4All.MCP4EA.Server.Repository
         {
             CreateConnectorRequest request = new CreateConnectorRequest { SourceElementGuid = sourceElementGuid, TargetElementGuid = targetElementGuid, Type = type, Name = name };
             ConnectorInfo result = PostJson<ConnectorInfo>("/api/connectors", request);
+
+            return result;
+        }
+
+        public ConnectorInfo UpdateConnector(string connectorGuid, string? type, string? name, string? sourceRole)
+        {
+            UpdateConnectorRequest request = new UpdateConnectorRequest { Type = type, Name = name, SourceRole = sourceRole };
+            ConnectorInfo result = PutJson<ConnectorInfo>($"/api/connectors/{Uri.EscapeDataString(connectorGuid)}", request);
 
             return result;
         }

@@ -39,7 +39,7 @@ namespace MDD4All.MCP4EA.Server.Tools
                     includeElements ?? true,
                     includeDiagrams ?? true,
                     includeConnectors ?? false);
-                result = JsonSerializer.Serialize(packageTree);
+                result = JsonSerializer.Serialize(packageTree, EaComRepository.SerializerOptions);
             }
             catch (Exception exception) when (exception is not McpException)
             {

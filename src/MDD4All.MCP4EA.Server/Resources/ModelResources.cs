@@ -30,7 +30,7 @@ namespace MDD4All.MCP4EA.Server.Resources
             string result;
 
             IReadOnlyList<ChildReference> rootPackages = _repository.GetRootPackages();
-            result = JsonSerializer.Serialize(rootPackages);
+            result = JsonSerializer.Serialize(rootPackages, EaComRepository.SerializerOptions);
 
             return result;
         }
@@ -44,7 +44,7 @@ namespace MDD4All.MCP4EA.Server.Resources
             try
             {
                 PackageInfo packageInfo = _repository.GetPackage(guid);
-                result = JsonSerializer.Serialize(packageInfo);
+                result = JsonSerializer.Serialize(packageInfo, EaComRepository.SerializerOptions);
             }
             catch (Exception exception) when (exception is not McpException)
             {
@@ -63,7 +63,7 @@ namespace MDD4All.MCP4EA.Server.Resources
             try
             {
                 ElementInfo elementInfo = _repository.GetElement(guid);
-                result = JsonSerializer.Serialize(elementInfo);
+                result = JsonSerializer.Serialize(elementInfo, EaComRepository.SerializerOptions);
             }
             catch (Exception exception) when (exception is not McpException)
             {
@@ -82,7 +82,7 @@ namespace MDD4All.MCP4EA.Server.Resources
             try
             {
                 DiagramInfo diagramInfo = _repository.GetDiagram(guid);
-                result = JsonSerializer.Serialize(diagramInfo);
+                result = JsonSerializer.Serialize(diagramInfo, EaComRepository.SerializerOptions);
             }
             catch (Exception exception) when (exception is not McpException)
             {
@@ -120,7 +120,7 @@ namespace MDD4All.MCP4EA.Server.Resources
             try
             {
                 ConnectorInfo connectorInfo = _repository.GetConnector(guid);
-                result = JsonSerializer.Serialize(connectorInfo);
+                result = JsonSerializer.Serialize(connectorInfo, EaComRepository.SerializerOptions);
             }
             catch (Exception exception) when (exception is not McpException)
             {

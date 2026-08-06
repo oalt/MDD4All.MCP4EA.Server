@@ -31,7 +31,7 @@ namespace MDD4All.MCP4EA.Server.Tools
             try
             {
                 IReadOnlyList<SearchResultItem> searchResults = _repository.SearchElements(query, type, scopePackageGuid);
-                result = JsonSerializer.Serialize(searchResults);
+                result = JsonSerializer.Serialize(searchResults, EaComRepository.SerializerOptions);
             }
             catch (Exception exception) when (exception is not McpException)
             {
@@ -50,7 +50,7 @@ namespace MDD4All.MCP4EA.Server.Tools
             try
             {
                 IReadOnlyList<ChildReference> usages = _repository.FindElementUsages(elementGuid);
-                result = JsonSerializer.Serialize(usages);
+                result = JsonSerializer.Serialize(usages, EaComRepository.SerializerOptions);
             }
             catch (Exception exception) when (exception is not McpException)
             {

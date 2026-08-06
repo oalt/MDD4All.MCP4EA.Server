@@ -30,7 +30,29 @@ namespace MDD4All.MCP4EA.Server.Tools
             try
             {
                 DiagramInfo diagramInfo = _repository.CreateDiagram(parentPackageGuid, name, diagramType);
-                result = JsonSerializer.Serialize(diagramInfo);
+                result = JsonSerializer.Serialize(diagramInfo, EaComRepository.SerializerOptions);
+            }
+            catch (Exception exception) when (exception is not McpException)
+            {
+                throw new McpException(exception.Message, exception);
+            }
+
+            return result;
+        }
+
+        [McpServerTool(Name = "update_diagram", ReadOnly = false, Destructive = false, Idempotent = true, OpenWorld = false)]
+        [Description("Updates name and/or notes of an existing diagram. Omitted fields are left unchanged.")]
+        public string UpdateDiagram(
+            [Description("GUID of the diagram to update.")] string diagramGuid,
+            [Description("New name, or omit to leave unchanged.")] string? name = null,
+            [Description("New notes, or omit to leave unchanged.")] string? notes = null)
+        {
+            string result;
+
+            try
+            {
+                DiagramInfo diagramInfo = _repository.UpdateDiagram(diagramGuid, name, notes);
+                result = JsonSerializer.Serialize(diagramInfo, EaComRepository.SerializerOptions);
             }
             catch (Exception exception) when (exception is not McpException)
             {
@@ -72,7 +94,7 @@ namespace MDD4All.MCP4EA.Server.Tools
             try
             {
                 DiagramInfo diagramInfo = _repository.AddElementToDiagram(diagramGuid, elementGuid, left, top);
-                result = JsonSerializer.Serialize(diagramInfo);
+                result = JsonSerializer.Serialize(diagramInfo, EaComRepository.SerializerOptions);
             }
             catch (Exception exception) when (exception is not McpException)
             {
@@ -93,7 +115,54 @@ namespace MDD4All.MCP4EA.Server.Tools
             try
             {
                 DiagramInfo diagramInfo = _repository.RemoveElementFromDiagram(diagramGuid, elementGuid);
-                result = JsonSerializer.Serialize(diagramInfo);
+                result = JsonSerializer.Serialize(diagramInfo, EaComRepository.SerializerOptions);
+            }
+            catch (Exception exception) when (exception is not McpException)
+            {
+                throw new McpException(exception.Message, exception);
+            }
+
+            return result;
+        }
+
+        [McpServerTool(Name = "update_diagram_object", ReadOnly = false, Destructive = false, Idempotent = true, OpenWorld = false)]
+        [Description("Updates the position and/or size of an element already placed on a diagram (its DiagramObject), without removing and re-adding it. The element must already be on the diagram - use add_element_to_diagram first if not. Omitted fields are left unchanged.")]
+        public string UpdateDiagramObject(
+            [Description("GUID of the diagram.")] string diagramGuid,
+            [Description("GUID of the element whose placement is being updated.")] string elementGuid,
+            [Description("New horizontal position, or omit to leave unchanged.")] double? left = null,
+            [Description("New vertical position, or omit to leave unchanged.")] double? top = null,
+            [Description("New width, or omit to leave unchanged.")] double? width = null,
+            [Description("New height, or omit to leave unchanged.")] double? height = null)
+        {
+            string result;
+
+            try
+            {
+                DiagramInfo diagramInfo = _repository.UpdateDiagramObject(diagramGuid, elementGuid, left, top, width, height);
+                result = JsonSerializer.Serialize(diagramInfo, EaComRepository.SerializerOptions);
+            }
+            catch (Exception exception) when (exception is not McpException)
+            {
+                throw new McpException(exception.Message, exception);
+            }
+
+            return result;
+        }
+
+        [McpServerTool(Name = "update_diagram_link", ReadOnly = false, Destructive = false, Idempotent = true, OpenWorld = false)]
+        [Description("Updates how an existing connector is shown on a diagram (its DiagramLink), without removing and re-adding it. EA creates the DiagramLink automatically once both the connector's source and target elements are placed on the diagram; this only changes its appearance there. Omitted fields are left unchanged.")]
+        public string UpdateDiagramLink(
+            [Description("GUID of the diagram.")] string diagramGuid,
+            [Description("GUID of the connector whose diagram appearance is being updated.")] string connectorGuid,
+            [Description("Whether to hide the connector on this diagram, or omit to leave unchanged.")] bool? hidden = null)
+        {
+            string result;
+
+            try
+            {
+                DiagramInfo diagramInfo = _repository.UpdateDiagramLink(diagramGuid, connectorGuid, hidden);
+                result = JsonSerializer.Serialize(diagramInfo, EaComRepository.SerializerOptions);
             }
             catch (Exception exception) when (exception is not McpException)
             {

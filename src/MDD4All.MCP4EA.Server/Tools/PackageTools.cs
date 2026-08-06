@@ -29,7 +29,7 @@ namespace MDD4All.MCP4EA.Server.Tools
             try
             {
                 PackageInfo packageInfo = _repository.CreatePackage(parentPackageGuid, name);
-                result = JsonSerializer.Serialize(packageInfo);
+                result = JsonSerializer.Serialize(packageInfo, EaComRepository.SerializerOptions);
             }
             catch (Exception exception) when (exception is not McpException)
             {
@@ -51,7 +51,7 @@ namespace MDD4All.MCP4EA.Server.Tools
             try
             {
                 PackageInfo packageInfo = _repository.UpdatePackage(packageGuid, name, notes);
-                result = JsonSerializer.Serialize(packageInfo);
+                result = JsonSerializer.Serialize(packageInfo, EaComRepository.SerializerOptions);
             }
             catch (Exception exception) when (exception is not McpException)
             {

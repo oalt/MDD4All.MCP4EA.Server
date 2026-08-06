@@ -31,7 +31,7 @@ namespace MDD4All.MCP4EA.Server.Tools
             try
             {
                 ConnectorInfo connectorInfo = _repository.CreateConnector(sourceElementGuid, targetElementGuid, type, name);
-                result = JsonSerializer.Serialize(connectorInfo);
+                result = JsonSerializer.Serialize(connectorInfo, EaComRepository.SerializerOptions);
             }
             catch (Exception exception) when (exception is not McpException)
             {
@@ -42,19 +42,45 @@ namespace MDD4All.MCP4EA.Server.Tools
         }
 
         [McpServerTool(Name = "update_connector", ReadOnly = false, Destructive = false, Idempotent = true, OpenWorld = false)]
-        [Description("Updates type, name and/or source role of an existing connector in place, without deleting and recreating it (which would drop its diagram placements). Omitted fields are left unchanged. For type \"Composition\" vs \"Aggregation\": EA stores both as Type=Aggregation, distinguished only by which end has the filled/hollow diamond; passing \"Composition\" here sets that marker on the connector's target (Supplier) end - the containing/whole element, per the create_connector convention where source is the contained/part element. sourceRole sets the Role of the connector's source (Client) end, e.g. for UML-correct ownership connectors where a property name belongs on the source-end role rather than on the connector's own Name.")]
+        [Description("Updates type, name, stereotype and/or direction of an existing connector in place, without deleting and recreating it (which would drop its diagram placements). Omitted fields are left unchanged. For type \"Composition\" vs \"Aggregation\": EA stores both as Type=Aggregation, distinguished only by which end has the filled/hollow diamond; passing \"Composition\" here sets that marker on the connector's target (Supplier) end - the containing/whole element, per the create_connector convention where source is the contained/part element. To change a connector end's own properties (e.g. its Role), use update_connector_end instead.")]
         public string UpdateConnector(
             [Description("GUID of the connector to update.")] string connectorGuid,
             [Description("New connector type, e.g. Association, Aggregation, Composition, Generalization, Dependency, Realization, or omit to leave unchanged.")] string? type = null,
             [Description("New name, or omit to leave unchanged.")] string? name = null,
-            [Description("New role for the connector's source (Client) end, or omit to leave unchanged.")] string? sourceRole = null)
+            [Description("New stereotype, or omit to leave unchanged.")] string? stereotype = null,
+            [Description("New direction, e.g. \"Source -> Destination\", \"Destination -> Source\", \"Bi-Directional\", \"Unspecified\", or omit to leave unchanged.")] string? direction = null)
         {
             string result;
 
             try
             {
-                ConnectorInfo connectorInfo = _repository.UpdateConnector(connectorGuid, type, name, sourceRole);
-                result = JsonSerializer.Serialize(connectorInfo);
+                ConnectorInfo connectorInfo = _repository.UpdateConnector(connectorGuid, type, name, stereotype, direction);
+                result = JsonSerializer.Serialize(connectorInfo, EaComRepository.SerializerOptions);
+            }
+            catch (Exception exception) when (exception is not McpException)
+            {
+                throw new McpException(exception.Message, exception);
+            }
+
+            return result;
+        }
+
+        [McpServerTool(Name = "update_connector_end", ReadOnly = false, Destructive = false, Idempotent = true, OpenWorld = false)]
+        [Description("Updates properties of one end (Source or Target) of an existing connector, as opposed to update_connector which only covers properties of the connector itself. \"Source\" is the connector's Client end (per the create_connector convention, the contained/part element), \"Target\" is its Supplier end (the containing/whole element). Omitted fields are left unchanged. Role is e.g. for UML-correct ownership connectors where a property name belongs on the role of the end being navigated to rather than on the connector's own Name. Aggregation is 0 = None, 1 = Shared (hollow diamond), 2 = Composite (filled diamond) - update_connector's type=\"Composition\" already sets this on the Target end, so only use it directly for finer control.")]
+        public string UpdateConnectorEnd(
+            [Description("GUID of the connector whose end is being updated.")] string connectorGuid,
+            [Description("Which end to update: \"Source\" or \"Target\".")] string end,
+            [Description("New role for that end, or omit to leave unchanged.")] string? role = null,
+            [Description("New aggregation kind for that end: 0 = None, 1 = Shared, 2 = Composite, or omit to leave unchanged.")] int? aggregation = null,
+            [Description("New cardinality for that end, e.g. \"1\", \"0..*\", or omit to leave unchanged.")] string? cardinality = null,
+            [Description("New visibility for that end, e.g. \"Public\", \"Private\", or omit to leave unchanged.")] string? visibility = null)
+        {
+            string result;
+
+            try
+            {
+                ConnectorEndInfo connectorEndInfo = _repository.UpdateConnectorEnd(connectorGuid, end, role, aggregation, cardinality, visibility);
+                result = JsonSerializer.Serialize(connectorEndInfo, EaComRepository.SerializerOptions);
             }
             catch (Exception exception) when (exception is not McpException)
             {

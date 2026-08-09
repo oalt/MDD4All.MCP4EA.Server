@@ -43,18 +43,20 @@ namespace MDD4All.MCP4EA.Server.Tools
         }
 
         [McpServerTool(Name = "update_element", ReadOnly = false, Destructive = false, Idempotent = true, OpenWorld = false)]
-        [Description("Updates name, stereotype and/or notes of an existing element. Omitted fields are left unchanged.")]
+        [Description("Updates name, stereotype, notes, classifier and/or nesting parent of an existing element. Omitted fields are left unchanged.")]
         public string UpdateElement(
             [Description("GUID of the element to update.")] string elementGuid,
             [Description("New name, or omit to leave unchanged.")] string? name = null,
             [Description("New stereotype, or omit to leave unchanged.")] string? stereotype = null,
-            [Description("New notes, or omit to leave unchanged.")] string? notes = null)
+            [Description("New notes, or omit to leave unchanged.")] string? notes = null,
+            [Description("Element ID of the classifying element (e.g. for a typed Port/Part/ActionPin), or omit to leave unchanged.")] int? classifierId = null,
+            [Description("Element ID of the new nesting parent element (from another element's elementId), 0 to move this element back to being a direct child of its package, or omit to leave the current parent unchanged.")] int? parentId = null)
         {
             string result;
 
             try
             {
-                ElementInfo elementInfo = _repository.UpdateElement(elementGuid, name, stereotype, notes);
+                ElementInfo elementInfo = _repository.UpdateElement(elementGuid, name, stereotype, notes, classifierId, parentId);
                 result = JsonSerializer.Serialize(elementInfo, EaComRepository.SerializerOptions);
             }
             catch (Exception exception) when (exception is not McpException)
@@ -75,6 +77,28 @@ namespace MDD4All.MCP4EA.Server.Tools
             {
                 _repository.DeleteElement(elementGuid);
                 result = $"Element '{elementGuid}' was deleted.";
+            }
+            catch (Exception exception) when (exception is not McpException)
+            {
+                throw new McpException(exception.Message, exception);
+            }
+
+            return result;
+        }
+
+        [McpServerTool(Name = "add_embedded_element", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
+        [Description("Adds an embedded element (a Port or ActionPin nested inside a Class/Component/Activity/Part) to an element, appearing in its embeddedElements rather than childElements. There is no separate update endpoint - since an embedded element is itself an element, update it via update_element using its own GUID (found in the parent's embeddedElements list).")]
+        public string AddEmbeddedElement(
+            [Description("GUID of the parent element.")] string elementGuid,
+            [Description("Name of the new embedded element.")] string name,
+            [Description("Embedded element type, e.g. Port, ActionPin.")] string type)
+        {
+            string result;
+
+            try
+            {
+                ElementInfo elementInfo = _repository.AddEmbeddedElement(elementGuid, name, type);
+                result = JsonSerializer.Serialize(elementInfo, EaComRepository.SerializerOptions);
             }
             catch (Exception exception) when (exception is not McpException)
             {
@@ -107,18 +131,27 @@ namespace MDD4All.MCP4EA.Server.Tools
         }
 
         [McpServerTool(Name = "update_attribute", ReadOnly = false, Destructive = false, Idempotent = true, OpenWorld = false)]
-        [Description("Updates name and/or type of an existing attribute on an element. Omitted fields are left unchanged.")]
+        [Description("Updates properties of an existing attribute on an element. Omitted fields are left unchanged.")]
         public string UpdateAttribute(
             [Description("GUID of the element.")] string elementGuid,
             [Description("GUID of the attribute to update.")] string attributeGuid,
             [Description("New attribute name, or omit to leave unchanged.")] string? name = null,
-            [Description("New attribute type, or omit to leave unchanged.")] string? type = null)
+            [Description("New attribute type, or omit to leave unchanged.")] string? type = null,
+            [Description("New stereotype, or omit to leave unchanged.")] string? stereotype = null,
+            [Description("Element ID of the classifying element (e.g. for a typed attribute), or omit to leave unchanged.")] int? classifierId = null,
+            [Description("New visibility, e.g. \"Public\", \"Private\", or omit to leave unchanged.")] string? visibility = null,
+            [Description("Whether the attribute is static, or omit to leave unchanged.")] bool? isStatic = null,
+            [Description("New lower bound (multiplicity), or omit to leave unchanged.")] string? lowerBound = null,
+            [Description("New upper bound (multiplicity), or omit to leave unchanged.")] string? upperBound = null,
+            [Description("Whether the attribute represents a collection, or omit to leave unchanged.")] bool? isCollection = null,
+            [Description("New display position among the element's other attributes, or omit to leave unchanged.")] int? pos = null,
+            [Description("New default value, or omit to leave unchanged.")] string? defaultValue = null)
         {
             string result;
 
             try
             {
-                ElementInfo elementInfo = _repository.UpdateAttribute(elementGuid, attributeGuid, name, type);
+                ElementInfo elementInfo = _repository.UpdateAttribute(elementGuid, attributeGuid, name, type, stereotype, classifierId, visibility, isStatic, lowerBound, upperBound, isCollection, pos, defaultValue);
                 result = JsonSerializer.Serialize(elementInfo, EaComRepository.SerializerOptions);
             }
             catch (Exception exception) when (exception is not McpException)
@@ -174,19 +207,21 @@ namespace MDD4All.MCP4EA.Server.Tools
         }
 
         [McpServerTool(Name = "update_operation", ReadOnly = false, Destructive = false, Idempotent = true, OpenWorld = false)]
-        [Description("Updates name, return type and/or parameters of an existing operation on an element. Omitted fields are left unchanged; passing parameters replaces the entire existing parameter list.")]
+        [Description("Updates name, return type, stereotype, classifier and/or parameters of an existing operation on an element. Omitted fields are left unchanged; passing parameters replaces the entire existing parameter list - use add_parameter/update_parameter/delete_parameter instead to change individual parameters in place.")]
         public string UpdateOperation(
             [Description("GUID of the element.")] string elementGuid,
             [Description("GUID of the operation to update.")] string operationGuid,
             [Description("New operation name, or omit to leave unchanged.")] string? name = null,
             [Description("New return type, or omit to leave unchanged.")] string? returnType = null,
+            [Description("New stereotype, or omit to leave unchanged.")] string? stereotype = null,
+            [Description("Element ID (as a string) of the classifying element for the return type, or omit to leave unchanged.")] string? classifierId = null,
             [Description("New list of parameters (name and type each), replacing all existing parameters, or omit to leave them unchanged.")] IReadOnlyList<OperationParameterInfo>? parameters = null)
         {
             string result;
 
             try
             {
-                ElementInfo elementInfo = _repository.UpdateOperation(elementGuid, operationGuid, name, returnType, parameters);
+                ElementInfo elementInfo = _repository.UpdateOperation(elementGuid, operationGuid, name, returnType, stereotype, classifierId, parameters);
                 result = JsonSerializer.Serialize(elementInfo, EaComRepository.SerializerOptions);
             }
             catch (Exception exception) when (exception is not McpException)
@@ -208,6 +243,81 @@ namespace MDD4All.MCP4EA.Server.Tools
             try
             {
                 ElementInfo elementInfo = _repository.DeleteOperation(elementGuid, operationGuid);
+                result = JsonSerializer.Serialize(elementInfo, EaComRepository.SerializerOptions);
+            }
+            catch (Exception exception) when (exception is not McpException)
+            {
+                throw new McpException(exception.Message, exception);
+            }
+
+            return result;
+        }
+
+        [McpServerTool(Name = "add_parameter", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
+        [Description("Adds a parameter to an existing operation on an element.")]
+        public string AddParameter(
+            [Description("GUID of the element.")] string elementGuid,
+            [Description("GUID of the operation.")] string operationGuid,
+            [Description("Parameter name.")] string name,
+            [Description("Parameter type, e.g. string, int.")] string type,
+            [Description("Optional element ID (as a string) of the classifying element.")] string? classifierId = null,
+            [Description("Optional notes.")] string? notes = null,
+            [Description("Optional position among the operation's other parameters.")] int? position = null)
+        {
+            string result;
+
+            try
+            {
+                ElementInfo elementInfo = _repository.AddParameter(elementGuid, operationGuid, name, type, classifierId, notes, position);
+                result = JsonSerializer.Serialize(elementInfo, EaComRepository.SerializerOptions);
+            }
+            catch (Exception exception) when (exception is not McpException)
+            {
+                throw new McpException(exception.Message, exception);
+            }
+
+            return result;
+        }
+
+        [McpServerTool(Name = "update_parameter", ReadOnly = false, Destructive = false, Idempotent = true, OpenWorld = false)]
+        [Description("Updates name, type, classifier, notes and/or position of an existing parameter on an operation, without replacing the entire parameter list. Omitted fields are left unchanged.")]
+        public string UpdateParameter(
+            [Description("GUID of the element.")] string elementGuid,
+            [Description("GUID of the operation.")] string operationGuid,
+            [Description("GUID of the parameter to update.")] string parameterGuid,
+            [Description("New parameter name, or omit to leave unchanged.")] string? name = null,
+            [Description("New parameter type, or omit to leave unchanged.")] string? type = null,
+            [Description("New element ID (as a string) of the classifying element, or omit to leave unchanged.")] string? classifierId = null,
+            [Description("New notes, or omit to leave unchanged.")] string? notes = null,
+            [Description("New position among the operation's other parameters, or omit to leave unchanged.")] int? position = null)
+        {
+            string result;
+
+            try
+            {
+                ElementInfo elementInfo = _repository.UpdateParameter(elementGuid, operationGuid, parameterGuid, name, type, classifierId, notes, position);
+                result = JsonSerializer.Serialize(elementInfo, EaComRepository.SerializerOptions);
+            }
+            catch (Exception exception) when (exception is not McpException)
+            {
+                throw new McpException(exception.Message, exception);
+            }
+
+            return result;
+        }
+
+        [McpServerTool(Name = "delete_parameter", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false)]
+        [Description("Deletes a parameter from an operation. This cannot be undone.")]
+        public string DeleteParameter(
+            [Description("GUID of the element.")] string elementGuid,
+            [Description("GUID of the operation.")] string operationGuid,
+            [Description("GUID of the parameter to delete.")] string parameterGuid)
+        {
+            string result;
+
+            try
+            {
+                ElementInfo elementInfo = _repository.DeleteParameter(elementGuid, operationGuid, parameterGuid);
                 result = JsonSerializer.Serialize(elementInfo, EaComRepository.SerializerOptions);
             }
             catch (Exception exception) when (exception is not McpException)

@@ -46,6 +46,11 @@ namespace MDD4All.MCP4EA.Server.Repository
             PostVoid("/api/projects/open", request);
         }
 
+        public void CloseProject()
+        {
+            PostVoid("/api/projects/close", new { });
+        }
+
         public IReadOnlyList<string> ListAvailableProjects()
         {
             List<string> result = GetJson<List<string>>("/api/projects");
@@ -137,9 +142,9 @@ namespace MDD4All.MCP4EA.Server.Repository
             return result;
         }
 
-        public PackageInfo UpdatePackage(string packageGuid, string? name, string? notes)
+        public PackageInfo UpdatePackage(string packageGuid, string? name, string? notes, string? stereotype)
         {
-            UpdatePackageRequest request = new UpdatePackageRequest { Name = name, Notes = notes };
+            UpdatePackageRequest request = new UpdatePackageRequest { Name = name, Notes = notes, Stereotype = stereotype };
             PackageInfo result = PutJson<PackageInfo>($"/api/packages/{Uri.EscapeDataString(packageGuid)}", request);
 
             return result;
@@ -158,9 +163,9 @@ namespace MDD4All.MCP4EA.Server.Repository
             return result;
         }
 
-        public ElementInfo UpdateElement(string elementGuid, string? name, string? stereotype, string? notes)
+        public ElementInfo UpdateElement(string elementGuid, string? name, string? stereotype, string? notes, int? classifierId, int? parentId)
         {
-            UpdateElementRequest request = new UpdateElementRequest { Name = name, Stereotype = stereotype, Notes = notes };
+            UpdateElementRequest request = new UpdateElementRequest { Name = name, Stereotype = stereotype, Notes = notes, ClassifierId = classifierId, ParentId = parentId };
             ElementInfo result = PutJson<ElementInfo>($"/api/elements/{Uri.EscapeDataString(elementGuid)}", request);
 
             return result;
@@ -175,6 +180,14 @@ namespace MDD4All.MCP4EA.Server.Repository
         {
             AddAttributeRequest request = new AddAttributeRequest { Name = name, Type = type };
             ElementInfo result = PostJson<ElementInfo>($"/api/elements/{Uri.EscapeDataString(elementGuid)}/attributes", request);
+
+            return result;
+        }
+
+        public ElementInfo AddEmbeddedElement(string elementGuid, string name, string type)
+        {
+            AddEmbeddedElementRequest request = new AddEmbeddedElementRequest { Name = name, Type = type };
+            ElementInfo result = PostJson<ElementInfo>($"/api/elements/{Uri.EscapeDataString(elementGuid)}/embedded-elements", request);
 
             return result;
         }
@@ -207,9 +220,35 @@ namespace MDD4All.MCP4EA.Server.Repository
             return result;
         }
 
-        public ElementInfo UpdateAttribute(string elementGuid, string attributeGuid, string? name, string? type)
+        public ElementInfo UpdateAttribute(
+            string elementGuid,
+            string attributeGuid,
+            string? name,
+            string? type,
+            string? stereotype,
+            int? classifierId,
+            string? visibility,
+            bool? isStatic,
+            string? lowerBound,
+            string? upperBound,
+            bool? isCollection,
+            int? pos,
+            string? defaultValue)
         {
-            UpdateAttributeRequest request = new UpdateAttributeRequest { Name = name, Type = type };
+            UpdateAttributeRequest request = new UpdateAttributeRequest
+            {
+                Name = name,
+                Type = type,
+                Stereotype = stereotype,
+                ClassifierId = classifierId,
+                Visibility = visibility,
+                IsStatic = isStatic,
+                LowerBound = lowerBound,
+                UpperBound = upperBound,
+                IsCollection = isCollection,
+                Pos = pos,
+                Default = defaultValue
+            };
             ElementInfo result = PutJson<ElementInfo>($"/api/elements/{Uri.EscapeDataString(elementGuid)}/attributes/{Uri.EscapeDataString(attributeGuid)}", request);
 
             return result;
@@ -222,12 +261,14 @@ namespace MDD4All.MCP4EA.Server.Repository
             return result;
         }
 
-        public ElementInfo UpdateOperation(string elementGuid, string operationGuid, string? name, string? returnType, IReadOnlyList<OperationParameterInfo>? parameters)
+        public ElementInfo UpdateOperation(string elementGuid, string operationGuid, string? name, string? returnType, string? stereotype, string? classifierId, IReadOnlyList<OperationParameterInfo>? parameters)
         {
             UpdateOperationRequest request = new UpdateOperationRequest
             {
                 Name = name,
                 ReturnType = returnType,
+                Stereotype = stereotype,
+                ClassifierId = classifierId,
                 Parameters = parameters is null ? null : new List<OperationParameterInfo>(parameters)
             };
             ElementInfo result = PutJson<ElementInfo>($"/api/elements/{Uri.EscapeDataString(elementGuid)}/operations/{Uri.EscapeDataString(operationGuid)}", request);
@@ -242,6 +283,29 @@ namespace MDD4All.MCP4EA.Server.Repository
             return result;
         }
 
+        public ElementInfo AddParameter(string elementGuid, string operationGuid, string name, string type, string? classifierId, string? notes, int? position)
+        {
+            AddParameterRequest request = new AddParameterRequest { Name = name, Type = type, ClassifierId = classifierId, Notes = notes, Position = position };
+            ElementInfo result = PostJson<ElementInfo>($"/api/elements/{Uri.EscapeDataString(elementGuid)}/operations/{Uri.EscapeDataString(operationGuid)}/parameters", request);
+
+            return result;
+        }
+
+        public ElementInfo UpdateParameter(string elementGuid, string operationGuid, string parameterGuid, string? name, string? type, string? classifierId, string? notes, int? position)
+        {
+            UpdateParameterRequest request = new UpdateParameterRequest { Name = name, Type = type, ClassifierId = classifierId, Notes = notes, Position = position };
+            ElementInfo result = PutJson<ElementInfo>($"/api/elements/{Uri.EscapeDataString(elementGuid)}/operations/{Uri.EscapeDataString(operationGuid)}/parameters/{Uri.EscapeDataString(parameterGuid)}", request);
+
+            return result;
+        }
+
+        public ElementInfo DeleteParameter(string elementGuid, string operationGuid, string parameterGuid)
+        {
+            ElementInfo result = DeleteJson<ElementInfo>($"/api/elements/{Uri.EscapeDataString(elementGuid)}/operations/{Uri.EscapeDataString(operationGuid)}/parameters/{Uri.EscapeDataString(parameterGuid)}");
+
+            return result;
+        }
+
         public DiagramInfo CreateDiagram(string parentPackageGuid, string name, string diagramType)
         {
             CreateDiagramRequest request = new CreateDiagramRequest { ParentPackageGuid = parentPackageGuid, Name = name, DiagramType = diagramType };
@@ -250,9 +314,9 @@ namespace MDD4All.MCP4EA.Server.Repository
             return result;
         }
 
-        public DiagramInfo UpdateDiagram(string diagramGuid, string? name, string? notes)
+        public DiagramInfo UpdateDiagram(string diagramGuid, string? name, string? notes, string? stereotype)
         {
-            UpdateDiagramRequest request = new UpdateDiagramRequest { Name = name, Notes = notes };
+            UpdateDiagramRequest request = new UpdateDiagramRequest { Name = name, Notes = notes, Stereotype = stereotype };
             DiagramInfo result = PutJson<DiagramInfo>($"/api/diagrams/{Uri.EscapeDataString(diagramGuid)}", request);
 
             return result;
@@ -275,6 +339,21 @@ namespace MDD4All.MCP4EA.Server.Repository
         {
             UpdateConnectorRequest request = new UpdateConnectorRequest { Type = type, Name = name, Stereotype = stereotype, Direction = direction };
             ConnectorInfo result = PutJson<ConnectorInfo>($"/api/connectors/{Uri.EscapeDataString(connectorGuid)}", request);
+
+            return result;
+        }
+
+        public ConnectorInfo SetConnectorTaggedValue(string connectorGuid, string tag, string value, string? notes)
+        {
+            SetConnectorTaggedValueRequest request = new SetConnectorTaggedValueRequest { Tag = tag, Value = value, Notes = notes };
+            ConnectorInfo result = PostJson<ConnectorInfo>($"/api/connectors/{Uri.EscapeDataString(connectorGuid)}/tagged-values", request);
+
+            return result;
+        }
+
+        public ConnectorInfo DeleteConnectorTaggedValue(string connectorGuid, string tag)
+        {
+            ConnectorInfo result = DeleteJson<ConnectorInfo>($"/api/connectors/{Uri.EscapeDataString(connectorGuid)}/tagged-values/{Uri.EscapeDataString(tag)}");
 
             return result;
         }
@@ -307,17 +386,25 @@ namespace MDD4All.MCP4EA.Server.Repository
             return result;
         }
 
-        public DiagramInfo UpdateDiagramObject(string diagramGuid, string elementGuid, double? left, double? top, double? width, double? height)
+        public DiagramInfo UpdateDiagramObject(string diagramGuid, string elementGuid, double? left, double? top, double? width, double? height, int? sequence)
         {
-            UpdateDiagramObjectRequest request = new UpdateDiagramObjectRequest { Left = left, Top = top, Width = width, Height = height };
+            UpdateDiagramObjectRequest request = new UpdateDiagramObjectRequest { Left = left, Top = top, Width = width, Height = height, Sequence = sequence };
             DiagramInfo result = PutJson<DiagramInfo>($"/api/diagrams/{Uri.EscapeDataString(diagramGuid)}/objects/{Uri.EscapeDataString(elementGuid)}", request);
 
             return result;
         }
 
-        public DiagramInfo UpdateDiagramLink(string diagramGuid, string connectorGuid, bool? hidden)
+        public DiagramInfo CreateDiagramLink(string diagramGuid, string connectorGuid)
         {
-            UpdateDiagramLinkRequest request = new UpdateDiagramLinkRequest { Hidden = hidden };
+            CreateDiagramLinkRequest request = new CreateDiagramLinkRequest { ConnectorGuid = connectorGuid };
+            DiagramInfo result = PostJson<DiagramInfo>($"/api/diagrams/{Uri.EscapeDataString(diagramGuid)}/links", request);
+
+            return result;
+        }
+
+        public DiagramInfo UpdateDiagramLink(string diagramGuid, string connectorGuid, bool? hidden, string? path, string? geometry, string? style, int? instanceId)
+        {
+            UpdateDiagramLinkRequest request = new UpdateDiagramLinkRequest { Hidden = hidden, Path = path, Geometry = geometry, Style = style, InstanceId = instanceId };
             DiagramInfo result = PutJson<DiagramInfo>($"/api/diagrams/{Uri.EscapeDataString(diagramGuid)}/links/{Uri.EscapeDataString(connectorGuid)}", request);
 
             return result;

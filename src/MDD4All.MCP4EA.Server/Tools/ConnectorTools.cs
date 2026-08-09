@@ -19,7 +19,7 @@ namespace MDD4All.MCP4EA.Server.Tools
         }
 
         [McpServerTool(Name = "create_connector", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
-        [Description("Creates a connector (relationship) between two elements, e.g. Association, Generalization, Dependency or Realization. The connector exists in the model independently of any diagram.")]
+        [Description("Creates a connector (relationship) between two elements, e.g. Association, Generalization, Dependency or Realization. The connector exists in the model independently of any diagram. To create an Aggregation or Composition (EA has no separate \"Composition\" connector type, only \"Aggregation\"): create it here with type \"Aggregation\", then call update_connector_end(end: \"Target\", aggregation: 1 for Aggregation / 2 for Composition) - creating with type alone never sets the diamond marker.")]
         public string CreateConnector(
             [Description("GUID of the source element.")] string sourceElementGuid,
             [Description("GUID of the target element.")] string targetElementGuid,
@@ -66,7 +66,7 @@ namespace MDD4All.MCP4EA.Server.Tools
         }
 
         [McpServerTool(Name = "update_connector_end", ReadOnly = false, Destructive = false, Idempotent = true, OpenWorld = false)]
-        [Description("Updates properties of one end (Source or Target) of an existing connector, as opposed to update_connector which only covers properties of the connector itself. \"Source\" is the connector's Client end (per the create_connector convention, the contained/part element), \"Target\" is its Supplier end (the containing/whole element). Omitted fields are left unchanged. Role is e.g. for UML-correct ownership connectors where a property name belongs on the role of the end being navigated to rather than on the connector's own Name. Aggregation is 0 = None, 1 = Shared (hollow diamond), 2 = Composite (filled diamond) - update_connector's type=\"Composition\" already sets this on the Target end, so only use it directly for finer control.")]
+        [Description("Updates properties of one end (Source or Target) of an existing connector, as opposed to update_connector which only covers properties of the connector itself. \"Source\" is the connector's Client end (per the create_connector convention, the contained/part element), \"Target\" is its Supplier end (the containing/whole element). Omitted fields are left unchanged. Role is e.g. for UML-correct ownership connectors where a property name belongs on the role of the end being navigated to rather than on the connector's own Name. Aggregation is 0 = None, 1 = Shared (hollow diamond), 2 = Composite (filled diamond) - this is the standard way to set the diamond right after create_connector(type: \"Aggregation\"), since create_connector never sets it by itself. update_connector's type=\"Composition\" also sets this on the Target end, but only for retyping an already-existing connector.")]
         public string UpdateConnectorEnd(
             [Description("GUID of the connector whose end is being updated.")] string connectorGuid,
             [Description("Which end to update: \"Source\" or \"Target\".")] string end,
@@ -81,6 +81,50 @@ namespace MDD4All.MCP4EA.Server.Tools
             {
                 ConnectorEndInfo connectorEndInfo = _repository.UpdateConnectorEnd(connectorGuid, end, role, aggregation, cardinality, visibility);
                 result = JsonSerializer.Serialize(connectorEndInfo, EaComRepository.SerializerOptions);
+            }
+            catch (Exception exception) when (exception is not McpException)
+            {
+                throw new McpException(exception.Message, exception);
+            }
+
+            return result;
+        }
+
+        [McpServerTool(Name = "set_connector_tagged_value", ReadOnly = false, Destructive = false, Idempotent = true, OpenWorld = false)]
+        [Description("Sets a tagged value on a connector (a ConnectorTag), creating it if it does not exist yet or updating it if it does. Value and Notes can both be set independently in the same call.")]
+        public string SetConnectorTaggedValue(
+            [Description("GUID of the connector.")] string connectorGuid,
+            [Description("Tag name.")] string tag,
+            [Description("Tag value.")] string value,
+            [Description("Optional notes, or omit to leave unchanged.")] string? notes = null)
+        {
+            string result;
+
+            try
+            {
+                ConnectorInfo connectorInfo = _repository.SetConnectorTaggedValue(connectorGuid, tag, value, notes);
+                result = JsonSerializer.Serialize(connectorInfo, EaComRepository.SerializerOptions);
+            }
+            catch (Exception exception) when (exception is not McpException)
+            {
+                throw new McpException(exception.Message, exception);
+            }
+
+            return result;
+        }
+
+        [McpServerTool(Name = "delete_connector_tagged_value", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false)]
+        [Description("Deletes a tagged value from a connector by tag name. This cannot be undone.")]
+        public string DeleteConnectorTaggedValue(
+            [Description("GUID of the connector.")] string connectorGuid,
+            [Description("Tag name.")] string tag)
+        {
+            string result;
+
+            try
+            {
+                ConnectorInfo connectorInfo = _repository.DeleteConnectorTaggedValue(connectorGuid, tag);
+                result = JsonSerializer.Serialize(connectorInfo, EaComRepository.SerializerOptions);
             }
             catch (Exception exception) when (exception is not McpException)
             {

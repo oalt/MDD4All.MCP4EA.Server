@@ -40,17 +40,18 @@ namespace MDD4All.MCP4EA.Server.Tools
         }
 
         [McpServerTool(Name = "update_package", ReadOnly = false, Destructive = false, Idempotent = true, OpenWorld = false)]
-        [Description("Updates the name and/or notes of an existing package. Omitted fields are left unchanged.")]
+        [Description("Updates the name, notes and/or stereotype of an existing package. Omitted fields are left unchanged.")]
         public string UpdatePackage(
             [Description("GUID of the package to update.")] string packageGuid,
             [Description("New name, or omit to leave unchanged.")] string? name = null,
-            [Description("New notes, or omit to leave unchanged.")] string? notes = null)
+            [Description("New notes, or omit to leave unchanged.")] string? notes = null,
+            [Description("New stereotype, or omit to leave unchanged.")] string? stereotype = null)
         {
             string result;
 
             try
             {
-                PackageInfo packageInfo = _repository.UpdatePackage(packageGuid, name, notes);
+                PackageInfo packageInfo = _repository.UpdatePackage(packageGuid, name, notes, stereotype);
                 result = JsonSerializer.Serialize(packageInfo, EaComRepository.SerializerOptions);
             }
             catch (Exception exception) when (exception is not McpException)

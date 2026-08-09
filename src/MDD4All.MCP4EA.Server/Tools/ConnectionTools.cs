@@ -39,6 +39,25 @@ namespace MDD4All.MCP4EA.Server.Tools
             return result;
         }
 
+        [McpServerTool(Name = "close_project", ReadOnly = false, Destructive = false, Idempotent = true, OpenWorld = false)]
+        [Description("Closes the currently open Enterprise Architect project, if any, ending its automation session. After this, open_project can be called again to open a different project.")]
+        public string CloseProject()
+        {
+            string result;
+
+            try
+            {
+                _repository.CloseProject();
+                result = "Project closed.";
+            }
+            catch (Exception exception) when (exception is not McpException)
+            {
+                throw new McpException(exception.Message, exception);
+            }
+
+            return result;
+        }
+
         [McpServerTool(Name = "list_projects", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false)]
         [Description("Lists the .eap/.eapx project files available in the server's configured project directory, for use with open_project. Only returns results if the server was started with --project-directory.")]
         public IReadOnlyList<string> ListProjects()

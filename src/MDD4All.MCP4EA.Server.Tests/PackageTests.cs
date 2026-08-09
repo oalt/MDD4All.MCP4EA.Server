@@ -31,7 +31,7 @@ namespace MDD4All.MCP4EA.Server.Tests
         {
             string packageGuid = _fixture.CreateScratchPackage("UpdatePackage_" + Guid.NewGuid().ToString("N"));
 
-            PackageInfo updatedPackage = _fixture.Repository.UpdatePackage(packageGuid, "Renamed Package", "Some notes");
+            PackageInfo updatedPackage = _fixture.Repository.UpdatePackage(packageGuid, "Renamed Package", "Some notes", null);
 
             Assert.Equal("Renamed Package", updatedPackage.Name);
             Assert.Equal("Some notes", updatedPackage.Notes);

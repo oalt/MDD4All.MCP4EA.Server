@@ -50,7 +50,7 @@ namespace MDD4All.MCP4EA.Server.Tests
         {
             ElementInfo element = _fixture.Repository.CreateElement(_packageGuid, "Class", "Original", null);
 
-            ElementInfo updatedElement = _fixture.Repository.UpdateElement(element.Guid, "Renamed", "entity", "Some notes");
+            ElementInfo updatedElement = _fixture.Repository.UpdateElement(element.Guid, "Renamed", "entity", "Some notes", null, null);
 
             Assert.Equal("Renamed", updatedElement.Name);
             Assert.Equal("entity", updatedElement.Stereotype);

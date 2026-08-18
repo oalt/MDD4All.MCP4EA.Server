@@ -25,13 +25,14 @@ namespace MDD4All.MCP4EA.Server.Tools
             [Description("GUID of the parent package or parent element.")] string parentGuid,
             [Description("Element type, e.g. Class, Interface, UseCase, Actor, Component.")] string type,
             [Description("Name of the new element.")] string name,
-            [Description("Optional stereotype.")] string? stereotype = null)
+            [Description("Optional stereotype.")] string? stereotype = null,
+            [Description("Optional numeric subtype qualifying Type; meaning depends on Type, e.g. for StateNode 100 = ActivityInitial, 101 = ActivityFinal, for Class 1 = Parameterised/2 = Instantiated/3 = Both, for Activity 8 = composite.")] int? subType = null)
         {
             string result;
 
             try
             {
-                ElementInfo elementInfo = _repository.CreateElement(parentGuid, type, name, stereotype);
+                ElementInfo elementInfo = _repository.CreateElement(parentGuid, type, name, stereotype, subType);
                 result = JsonSerializer.Serialize(elementInfo, EaComRepository.SerializerOptions);
             }
             catch (Exception exception) when (exception is not McpException)
@@ -43,20 +44,21 @@ namespace MDD4All.MCP4EA.Server.Tools
         }
 
         [McpServerTool(Name = "update_element", ReadOnly = false, Destructive = false, Idempotent = true, OpenWorld = false)]
-        [Description("Updates name, stereotype, notes, classifier and/or nesting parent of an existing element. Omitted fields are left unchanged.")]
+        [Description("Updates name, stereotype, notes, classifier, nesting parent and/or subtype of an existing element. Omitted fields are left unchanged.")]
         public string UpdateElement(
             [Description("GUID of the element to update.")] string elementGuid,
             [Description("New name, or omit to leave unchanged.")] string? name = null,
             [Description("New stereotype, or omit to leave unchanged.")] string? stereotype = null,
             [Description("New notes, or omit to leave unchanged.")] string? notes = null,
             [Description("Element ID of the classifying element (e.g. for a typed Port/Part/ActionPin), or omit to leave unchanged.")] int? classifierId = null,
-            [Description("Element ID of the new nesting parent element (from another element's elementId), 0 to move this element back to being a direct child of its package, or omit to leave the current parent unchanged.")] int? parentId = null)
+            [Description("Element ID of the new nesting parent element (from another element's elementId), 0 to move this element back to being a direct child of its package, or omit to leave the current parent unchanged.")] int? parentId = null,
+            [Description("Numeric subtype qualifying Type; meaning depends on Type, e.g. for StateNode 100 = ActivityInitial, 101 = ActivityFinal, for Class 1 = Parameterised/2 = Instantiated/3 = Both, for Activity 8 = composite. Omit to leave unchanged.")] int? subType = null)
         {
             string result;
 
             try
             {
-                ElementInfo elementInfo = _repository.UpdateElement(elementGuid, name, stereotype, notes, classifierId, parentId);
+                ElementInfo elementInfo = _repository.UpdateElement(elementGuid, name, stereotype, notes, classifierId, parentId, subType);
                 result = JsonSerializer.Serialize(elementInfo, EaComRepository.SerializerOptions);
             }
             catch (Exception exception) when (exception is not McpException)
@@ -361,6 +363,50 @@ namespace MDD4All.MCP4EA.Server.Tools
             try
             {
                 ElementInfo elementInfo = _repository.DeleteTaggedValue(elementGuid, tag);
+                result = JsonSerializer.Serialize(elementInfo, EaComRepository.SerializerOptions);
+            }
+            catch (Exception exception) when (exception is not McpException)
+            {
+                throw new McpException(exception.Message, exception);
+            }
+
+            return result;
+        }
+
+        [McpServerTool(Name = "set_run_state_value", ReadOnly = false, Destructive = false, Idempotent = true, OpenWorld = false)]
+        [Description("Sets an instance-level RunState variable on an element (e.g. an Object, Type = \"Object\"), creating it if it does not exist yet or overwriting its value if it does. RunState is how Enterprise Architect stores an instance's data - the object-level equivalent of a classifier's Attribute value.")]
+        public string SetRunStateValue(
+            [Description("GUID of the element.")] string elementGuid,
+            [Description("Variable name.")] string variable,
+            [Description("Variable value.")] string value,
+            [Description("Operator shown next to the value, e.g. \"=\". Defaults to \"=\".")] string operatorSymbol = "=")
+        {
+            string result;
+
+            try
+            {
+                ElementInfo elementInfo = _repository.SetRunStateValue(elementGuid, variable, value, operatorSymbol);
+                result = JsonSerializer.Serialize(elementInfo, EaComRepository.SerializerOptions);
+            }
+            catch (Exception exception) when (exception is not McpException)
+            {
+                throw new McpException(exception.Message, exception);
+            }
+
+            return result;
+        }
+
+        [McpServerTool(Name = "delete_run_state_value", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false)]
+        [Description("Deletes a RunState variable from an element by name. This cannot be undone.")]
+        public string DeleteRunStateValue(
+            [Description("GUID of the element.")] string elementGuid,
+            [Description("Variable name.")] string variable)
+        {
+            string result;
+
+            try
+            {
+                ElementInfo elementInfo = _repository.DeleteRunStateValue(elementGuid, variable);
                 result = JsonSerializer.Serialize(elementInfo, EaComRepository.SerializerOptions);
             }
             catch (Exception exception) when (exception is not McpException)

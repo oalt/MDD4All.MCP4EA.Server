@@ -155,17 +155,17 @@ namespace MDD4All.MCP4EA.Server.Repository
             DeleteVoid($"/api/packages/{Uri.EscapeDataString(packageGuid)}");
         }
 
-        public ElementInfo CreateElement(string parentGuid, string type, string name, string? stereotype)
+        public ElementInfo CreateElement(string parentGuid, string type, string name, string? stereotype, int? subType = null)
         {
-            CreateElementRequest request = new CreateElementRequest { ParentGuid = parentGuid, Type = type, Name = name, Stereotype = stereotype };
+            CreateElementRequest request = new CreateElementRequest { ParentGuid = parentGuid, Type = type, Name = name, Stereotype = stereotype, SubType = subType };
             ElementInfo result = PostJson<ElementInfo>("/api/elements", request);
 
             return result;
         }
 
-        public ElementInfo UpdateElement(string elementGuid, string? name, string? stereotype, string? notes, int? classifierId, int? parentId)
+        public ElementInfo UpdateElement(string elementGuid, string? name, string? stereotype, string? notes, int? classifierId, int? parentId, int? subType = null)
         {
-            UpdateElementRequest request = new UpdateElementRequest { Name = name, Stereotype = stereotype, Notes = notes, ClassifierId = classifierId, ParentId = parentId };
+            UpdateElementRequest request = new UpdateElementRequest { Name = name, Stereotype = stereotype, Notes = notes, ClassifierId = classifierId, ParentId = parentId, SubType = subType };
             ElementInfo result = PutJson<ElementInfo>($"/api/elements/{Uri.EscapeDataString(elementGuid)}", request);
 
             return result;
@@ -216,6 +216,21 @@ namespace MDD4All.MCP4EA.Server.Repository
         public ElementInfo DeleteTaggedValue(string elementGuid, string tag)
         {
             ElementInfo result = DeleteJson<ElementInfo>($"/api/elements/{Uri.EscapeDataString(elementGuid)}/tagged-values/{Uri.EscapeDataString(tag)}");
+
+            return result;
+        }
+
+        public ElementInfo SetRunStateValue(string elementGuid, string variableName, string value, string operation)
+        {
+            SetRunStateValueRequest request = new SetRunStateValueRequest { Variable = variableName, Value = value, Operator = operation };
+            ElementInfo result = PostJson<ElementInfo>($"/api/elements/{Uri.EscapeDataString(elementGuid)}/run-state", request);
+
+            return result;
+        }
+
+        public ElementInfo DeleteRunStateValue(string elementGuid, string variableName)
+        {
+            ElementInfo result = DeleteJson<ElementInfo>($"/api/elements/{Uri.EscapeDataString(elementGuid)}/run-state/{Uri.EscapeDataString(variableName)}");
 
             return result;
         }

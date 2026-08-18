@@ -23,7 +23,7 @@ namespace MDD4All.MCP4EA.Server.Tools
         public string CreateDiagram(
             [Description("GUID of the parent package.")] string parentPackageGuid,
             [Description("Name of the new diagram.")] string name,
-            [Description("Diagram type, e.g. Class, Sequence, UseCase.")] string diagramType)
+            [Description("Diagram type, e.g. Sequence, UseCase, Activity, Component, Deployment, Statechart. For a Class diagram, EA's Automation API expects 'Logical', not 'Class'.")] string diagramType)
         {
             string result;
 
@@ -41,7 +41,7 @@ namespace MDD4All.MCP4EA.Server.Tools
         }
 
         [McpServerTool(Name = "update_diagram", ReadOnly = false, Destructive = false, Idempotent = true, OpenWorld = false)]
-        [Description("Updates name, notes and/or stereotype of an existing diagram. Omitted fields are left unchanged. The diagram's type (e.g. Class, Sequence) cannot be changed after creation - that is a fixed property in Enterprise Architect's Automation API; create a new diagram of the desired type instead.")]
+        [Description("Updates name, notes and/or stereotype of an existing diagram. Omitted fields are left unchanged. The diagram's type (e.g. Logical for Class diagrams, Sequence) cannot be changed after creation - that is a fixed property in Enterprise Architect's Automation API; create a new diagram of the desired type instead.")]
         public string UpdateDiagram(
             [Description("GUID of the diagram to update.")] string diagramGuid,
             [Description("New name, or omit to leave unchanged.")] string? name = null,

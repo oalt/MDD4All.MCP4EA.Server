@@ -66,20 +66,21 @@ namespace MDD4All.MCP4EA.Server.Tools
         }
 
         [McpServerTool(Name = "update_connector_end", ReadOnly = false, Destructive = false, Idempotent = true, OpenWorld = false)]
-        [Description("Updates properties of one end (Source or Target) of an existing connector, as opposed to update_connector which only covers properties of the connector itself. \"Source\" is the connector's Client end (per the create_connector convention, the contained/part element), \"Target\" is its Supplier end (the containing/whole element). Omitted fields are left unchanged. Role is e.g. for UML-correct ownership connectors where a property name belongs on the role of the end being navigated to rather than on the connector's own Name. Aggregation is 0 = None, 1 = Shared (hollow diamond), 2 = Composite (filled diamond) - this is the standard way to set the diamond right after create_connector(type: \"Aggregation\"), since create_connector never sets it by itself. update_connector's type=\"Composition\" also sets this on the Target end, but only for retyping an already-existing connector.")]
+        [Description("Updates properties of one end (Source or Target) of an existing connector, as opposed to update_connector which only covers properties of the connector itself. \"Source\" is the connector's Client end (per the create_connector convention, the contained/part element), \"Target\" is its Supplier end (the containing/whole element). Omitted fields are left unchanged. Role is e.g. for UML-correct ownership connectors where a property name belongs on the role of the end being navigated to rather than on the connector's own Name. Aggregation is 0 = None, 1 = Shared (hollow diamond), 2 = Composite (filled diamond) - this is the standard way to set the diamond right after create_connector(type: \"Aggregation\"), since create_connector never sets it by itself. update_connector's type=\"Composition\" also sets this on the Target end, but only for retyping an already-existing connector. For an Aggregation/Composition connector's displayed Direction (e.g. to make it show as \"Unspecified\"): setting update_connector's own direction field does not stick - EA recomputes that display from each end's Navigable property instead, so set navigable here (typically on the Source/Client end) to \"Unspecified\", \"Navigable\" or \"Non-Navigable\".")]
         public string UpdateConnectorEnd(
             [Description("GUID of the connector whose end is being updated.")] string connectorGuid,
             [Description("Which end to update: \"Source\" or \"Target\".")] string end,
             [Description("New role for that end, or omit to leave unchanged.")] string? role = null,
             [Description("New aggregation kind for that end: 0 = None, 1 = Shared, 2 = Composite, or omit to leave unchanged.")] int? aggregation = null,
             [Description("New cardinality for that end, e.g. \"1\", \"0..*\", or omit to leave unchanged.")] string? cardinality = null,
-            [Description("New visibility for that end, e.g. \"Public\", \"Private\", or omit to leave unchanged.")] string? visibility = null)
+            [Description("New visibility for that end, e.g. \"Public\", \"Private\", or omit to leave unchanged.")] string? visibility = null,
+            [Description("New navigability for that end: \"Unspecified\", \"Navigable\" or \"Non-Navigable\", or omit to leave unchanged. This is what actually drives an Aggregation/Composition connector's displayed Direction.")] string? navigable = null)
         {
             string result;
 
             try
             {
-                ConnectorEndInfo connectorEndInfo = _repository.UpdateConnectorEnd(connectorGuid, end, role, aggregation, cardinality, visibility);
+                ConnectorEndInfo connectorEndInfo = _repository.UpdateConnectorEnd(connectorGuid, end, role, aggregation, cardinality, visibility, navigable);
                 result = JsonSerializer.Serialize(connectorEndInfo, EaComRepository.SerializerOptions);
             }
             catch (Exception exception) when (exception is not McpException)

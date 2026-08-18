@@ -358,9 +358,9 @@ namespace MDD4All.MCP4EA.Server.Repository
             return result;
         }
 
-        public ConnectorEndInfo UpdateConnectorEnd(string connectorGuid, string end, string? role, int? aggregation, string? cardinality, string? visibility)
+        public ConnectorEndInfo UpdateConnectorEnd(string connectorGuid, string end, string? role, int? aggregation, string? cardinality, string? visibility, string? navigable)
         {
-            UpdateConnectorEndRequest request = new UpdateConnectorEndRequest { Role = role, Aggregation = aggregation, Cardinality = cardinality, Visibility = visibility };
+            UpdateConnectorEndRequest request = new UpdateConnectorEndRequest { Role = role, Aggregation = aggregation, Cardinality = cardinality, Visibility = visibility, Navigable = navigable };
             ConnectorEndInfo result = PutJson<ConnectorEndInfo>($"/api/connectors/{Uri.EscapeDataString(connectorGuid)}/ends/{Uri.EscapeDataString(end)}", request);
 
             return result;

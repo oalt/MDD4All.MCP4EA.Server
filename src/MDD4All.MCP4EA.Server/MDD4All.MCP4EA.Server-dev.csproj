@@ -20,4 +20,10 @@
     <ProjectReference Include="..\..\..\MDD4All.MCP4EA.DataModels.Contracts\src\MDD4All.MCP4EA.DataModels.Contracts\MDD4All.MCP4EA.DataModels.Contracts-dev.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Include="Instructions\ServerInstructions.md">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
 </Project>

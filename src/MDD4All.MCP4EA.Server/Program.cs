@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Threading.Tasks;
 using MDD4All.MCP4EA.Server.Repository;
 using Microsoft.Extensions.DependencyInjection;
@@ -49,14 +50,37 @@ namespace MDD4All.MCP4EA.Server
 
             builder.Services.AddSingleton(_ => new EaComRepository(eaServerUrl));
 
+            string serverInstructions = await LoadServerInstructions(args);
+
             builder.Services
-                .AddMcpServer()
+                .AddMcpServer(options => options.ServerInstructions = serverInstructions)
                 .WithStdioServerTransport()
                 .WithToolsFromAssembly()
                 .WithResourcesFromAssembly();
 
             IHost host = builder.Build();
             await host.RunAsync();
+        }
+
+        // The instructions text is kept in a plain-text file rather than inlined in code so it can be
+        // edited (by a modeler, not just a developer) without a rebuild.
+        private static async Task<string> LoadServerInstructions(string[] args)
+        {
+            string result;
+
+            string instructionsFilePath = ExtractArgumentValue(args, "--instructions-file")
+                ?? Path.Combine(AppContext.BaseDirectory, "Instructions", "ServerInstructions.md");
+
+            if (File.Exists(instructionsFilePath))
+            {
+                result = await File.ReadAllTextAsync(instructionsFilePath);
+            }
+            else
+            {
+                result = string.Empty;
+            }
+
+            return result;
         }
 
         private static string? ExtractArgumentValue(string[] args, string argumentName)

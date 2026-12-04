@@ -21,6 +21,34 @@ namespace MDD4All.MCP4EA.Server.Tests
         }
 
         [Fact]
+        public void MoveElement_ChangesPackageOfElementAndChildren_AfterReopen()
+        {
+            string targetPackageGuid = _fixture.CreateScratchPackage("MoveTarget_" + Guid.NewGuid().ToString("N"));
+            ElementInfo element = _fixture.Repository.CreateElement(_packageGuid, "Class", "Customer", null);
+            ElementInfo childElement = _fixture.Repository.CreateElement(element.Guid, "Class", "Address", null);
+
+            _fixture.Repository.MoveElement(element.Guid, targetPackageGuid);
+            _fixture.Repository.OpenProject(_fixture.DatabasePath);
+
+            Assert.Equal(targetPackageGuid, _fixture.Repository.GetElement(element.Guid).ParentPackageGuid);
+            Assert.Equal(element.Guid, _fixture.Repository.GetElement(childElement.Guid).ParentElementGuid);
+
+            // The child must belong to the target package too, so it survives deleting the old one.
+            _fixture.Repository.DeletePackage(_packageGuid);
+            _fixture.Repository.OpenProject(_fixture.DatabasePath);
+
+            Assert.Equal(element.Guid, _fixture.Repository.GetElement(childElement.Guid).ParentElementGuid);
+        }
+
+        [Fact]
+        public void MoveElement_ToRootPackage_Throws()
+        {
+            ElementInfo element = _fixture.Repository.CreateElement(_packageGuid, "Class", "Customer", null);
+
+            Assert.Throws<InvalidOperationException>(() => _fixture.Repository.MoveElement(element.Guid, _fixture.RootPackageGuid));
+        }
+
+        [Fact]
         public void CreateElement_UnderPackage_HasExpectedNameAndType()
         {
             ElementInfo element = _fixture.Repository.CreateElement(_packageGuid, "Class", "Customer", null);

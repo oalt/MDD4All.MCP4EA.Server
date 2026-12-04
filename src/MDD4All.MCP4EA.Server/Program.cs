@@ -43,12 +43,15 @@ namespace MDD4All.MCP4EA.Server
             });
 
             // The EA server (MDD4All.MCP4EA.EaServer) is the process that actually talks to EA's
-            // COM automation interface and must be started separately, by the user, in a normal
-            // terminal - never spawned by this process or by an MCP client. This server is only
-            // ever a thin HTTP client to it.
+            // COM automation interface. It is never spawned by this process: either the user
+            // starts it, or this server requests a start through the Windows scheduled task named
+            // by --ea-server-task. This server is only ever a thin HTTP client to it.
             string eaServerUrl = ExtractArgumentValue(args, "--ea-server-url") ?? "http://localhost:5295";
+            string? eaServerTaskName = ExtractArgumentValue(args, "--ea-server-task");
 
-            builder.Services.AddSingleton(_ => new EaComRepository(eaServerUrl));
+            EaServerLauncher eaServerLauncher = new EaServerLauncher(eaServerUrl, eaServerTaskName);
+
+            builder.Services.AddSingleton(_ => new EaComRepository(eaServerUrl, new EaServerStartHandler(eaServerLauncher)));
 
             string serverInstructions = await LoadServerInstructions(args);
 

@@ -21,6 +21,23 @@ namespace MDD4All.MCP4EA.Server.Tests
         }
 
         [Fact]
+        public void MoveDiagram_ChangesPackage_AndKeepsPlacements_AfterReopen()
+        {
+            string targetPackageGuid = _fixture.CreateScratchPackage("MoveTarget_" + Guid.NewGuid().ToString("N"));
+            DiagramInfo diagram = _fixture.Repository.CreateDiagram(_packageGuid, "Overview", "Logical");
+            ElementInfo element = _fixture.Repository.CreateElement(_packageGuid, "Class", "Customer", null);
+            _fixture.Repository.AddElementToDiagram(diagram.Guid, element.Guid, 100, -100);
+
+            _fixture.Repository.MoveDiagram(diagram.Guid, targetPackageGuid);
+            _fixture.Repository.OpenProject(_fixture.DatabasePath);
+
+            DiagramInfo movedDiagram = _fixture.Repository.GetDiagram(diagram.Guid);
+            Assert.Equal(targetPackageGuid, movedDiagram.ParentPackageGuid);
+            Assert.Single(movedDiagram.Objects);
+            Assert.Equal(_packageGuid, _fixture.Repository.GetElement(element.Guid).ParentPackageGuid);
+        }
+
+        [Fact]
         public void CreateDiagram_HasRequestedNameAndType()
         {
             DiagramInfo diagram = _fixture.Repository.CreateDiagram(_packageGuid, "Overview", "Logical");

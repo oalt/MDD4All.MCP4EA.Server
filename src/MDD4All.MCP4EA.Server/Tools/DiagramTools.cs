@@ -63,6 +63,27 @@ namespace MDD4All.MCP4EA.Server.Tools
             return result;
         }
 
+        [McpServerTool(Name = "move_diagram", ReadOnly = false, Destructive = false, Idempotent = true, OpenWorld = false)]
+        [Description("Moves an existing diagram into another package. GUID, content and layout are preserved; the elements shown on it stay in their packages. The target cannot be a root package.")]
+        public string MoveDiagram(
+            [Description("GUID of the diagram to move.")] string diagramGuid,
+            [Description("GUID of the target package.")] string targetPackageGuid)
+        {
+            string result;
+
+            try
+            {
+                DiagramInfo diagramInfo = _repository.MoveDiagram(diagramGuid, targetPackageGuid);
+                result = JsonSerializer.Serialize(diagramInfo, EaComRepository.SerializerOptions);
+            }
+            catch (Exception exception) when (exception is not McpException)
+            {
+                throw new McpException(exception.Message, exception);
+            }
+
+            return result;
+        }
+
         [McpServerTool(Name = "delete_diagram", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false)]
         [Description("Deletes a diagram. Only the view is removed; the elements and connectors that were shown on it remain in the model. This cannot be undone.")]
         public string DeleteDiagram([Description("GUID of the diagram to delete.")] string diagramGuid)

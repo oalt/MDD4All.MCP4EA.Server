@@ -15,8 +15,8 @@ namespace MDD4All.MCP4EA.Server.Repository
     // Enterprise Architect's COM automation interface. This class keeps the exact same public
     // method surface the previous, directly-COM-backed EaComRepository had, so Tools/*.cs and
     // Resources/ModelResources.cs did not need to change at all - only this implementation did.
-    // The EA server must be started separately by the user; this class only ever communicates
-    // with it over HTTP, never touches EA's COM API directly.
+    // This class only ever communicates with the EA server over HTTP, never touches EA's COM API
+    // directly. Starting a missing EA server is up to the message handler passed in.
     public class EaComRepository
     {
         // Kept identical to the EaServer-side JsonOptions (see Program.cs there) so both sides
@@ -34,9 +34,10 @@ namespace MDD4All.MCP4EA.Server.Repository
 
         private readonly HttpClient _httpClient;
 
-        public EaComRepository(string eaServerUrl)
+        public EaComRepository(string eaServerUrl,
+                               HttpMessageHandler messageHandler)
         {
-            _httpClient = new HttpClient { BaseAddress = new Uri(eaServerUrl) };
+            _httpClient = new HttpClient(messageHandler) { BaseAddress = new Uri(eaServerUrl) };
         }
 
         public void OpenProject(string projectSource, string? username = null, string? password = null)
@@ -167,6 +168,14 @@ namespace MDD4All.MCP4EA.Server.Repository
         {
             UpdateElementRequest request = new UpdateElementRequest { Name = name, Stereotype = stereotype, Notes = notes, ClassifierId = classifierId, ParentId = parentId, SubType = subType };
             ElementInfo result = PutJson<ElementInfo>($"/api/elements/{Uri.EscapeDataString(elementGuid)}", request);
+
+            return result;
+        }
+
+        public ElementInfo MoveElement(string elementGuid, string targetPackageGuid)
+        {
+            MoveToPackageRequest request = new MoveToPackageRequest { TargetPackageGuid = targetPackageGuid };
+            ElementInfo result = PutJson<ElementInfo>($"/api/elements/{Uri.EscapeDataString(elementGuid)}/package", request);
 
             return result;
         }
@@ -333,6 +342,14 @@ namespace MDD4All.MCP4EA.Server.Repository
         {
             UpdateDiagramRequest request = new UpdateDiagramRequest { Name = name, Notes = notes, Stereotype = stereotype };
             DiagramInfo result = PutJson<DiagramInfo>($"/api/diagrams/{Uri.EscapeDataString(diagramGuid)}", request);
+
+            return result;
+        }
+
+        public DiagramInfo MoveDiagram(string diagramGuid, string targetPackageGuid)
+        {
+            MoveToPackageRequest request = new MoveToPackageRequest { TargetPackageGuid = targetPackageGuid };
+            DiagramInfo result = PutJson<DiagramInfo>($"/api/diagrams/{Uri.EscapeDataString(diagramGuid)}/package", request);
 
             return result;
         }

@@ -69,6 +69,27 @@ namespace MDD4All.MCP4EA.Server.Tools
             return result;
         }
 
+        [McpServerTool(Name = "move_element", ReadOnly = false, Destructive = false, Idempotent = true, OpenWorld = false)]
+        [Description("Moves an existing element, including its nested elements and child diagrams, into another package. GUID, connectors and diagram placements are preserved. A nested element becomes a direct child of the target package. Packages, Ports and ActionPins cannot be moved; the target cannot be a root package.")]
+        public string MoveElement(
+            [Description("GUID of the element to move.")] string elementGuid,
+            [Description("GUID of the target package.")] string targetPackageGuid)
+        {
+            string result;
+
+            try
+            {
+                ElementInfo elementInfo = _repository.MoveElement(elementGuid, targetPackageGuid);
+                result = JsonSerializer.Serialize(elementInfo, EaComRepository.SerializerOptions);
+            }
+            catch (Exception exception) when (exception is not McpException)
+            {
+                throw new McpException(exception.Message, exception);
+            }
+
+            return result;
+        }
+
         [McpServerTool(Name = "delete_element", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false)]
         [Description("Deletes an element together with its child elements, its connectors and its placements on any diagrams. This cannot be undone.")]
         public string DeleteElement([Description("GUID of the element to delete.")] string elementGuid)

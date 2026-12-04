@@ -104,18 +104,20 @@ namespace MDD4All.MCP4EA.Server.Tools
         }
 
         [McpServerTool(Name = "add_element_to_diagram", ReadOnly = false, Destructive = false, Idempotent = true, OpenWorld = false)]
-        [Description("Places an element on a diagram (creates a DiagramObject reference). Only affects the view; the element itself is unchanged. Calling this again for an already placed element has no additional effect.")]
+        [Description("Places an element on a diagram (creates a DiagramObject reference), optionally with position and size in one call. Only affects the view; the element itself is unchanged. Calling this again for an already placed element has no additional effect.")]
         public string AddElementToDiagram(
             [Description("GUID of the diagram.")] string diagramGuid,
             [Description("GUID of the element to place.")] string elementGuid,
             [Description("Optional horizontal position.")] double? left = null,
-            [Description("Optional vertical position.")] double? top = null)
+            [Description("Optional vertical position.")] double? top = null,
+            [Description("Optional width; a newly placed element gets 90 if omitted while a position is given.")] double? width = null,
+            [Description("Optional height; a newly placed element gets 70 if omitted while a position is given.")] double? height = null)
         {
             string result;
 
             try
             {
-                DiagramInfo diagramInfo = _repository.AddElementToDiagram(diagramGuid, elementGuid, left, top);
+                DiagramInfo diagramInfo = _repository.AddElementToDiagram(diagramGuid, elementGuid, left, top, width, height);
                 result = JsonSerializer.Serialize(diagramInfo, EaComRepository.SerializerOptions);
             }
             catch (Exception exception) when (exception is not McpException)

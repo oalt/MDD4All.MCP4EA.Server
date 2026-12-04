@@ -62,6 +62,27 @@ namespace MDD4All.MCP4EA.Server.Tools
             return result;
         }
 
+        [McpServerTool(Name = "move_package", ReadOnly = false, Destructive = false, Idempotent = true, OpenWorld = false)]
+        [Description("Moves an existing package, including everything it contains, under another parent package. GUIDs, connectors and diagrams are preserved. Root packages cannot be moved; the target cannot be the package itself or one of its sub-packages.")]
+        public string MovePackage(
+            [Description("GUID of the package to move.")] string packageGuid,
+            [Description("GUID of the new parent package.")] string targetPackageGuid)
+        {
+            string result;
+
+            try
+            {
+                PackageInfo packageInfo = _repository.MovePackage(packageGuid, targetPackageGuid);
+                result = JsonSerializer.Serialize(packageInfo, EaComRepository.SerializerOptions);
+            }
+            catch (Exception exception) when (exception is not McpException)
+            {
+                throw new McpException(exception.Message, exception);
+            }
+
+            return result;
+        }
+
         [McpServerTool(Name = "delete_package", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false)]
         [Description("Deletes a package together with everything it contains: sub-packages, elements and diagrams. This cannot be undone.")]
         public string DeletePackage([Description("GUID of the package to delete.")] string packageGuid)

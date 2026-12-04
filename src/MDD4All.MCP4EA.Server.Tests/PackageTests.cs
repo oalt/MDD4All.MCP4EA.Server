@@ -38,6 +38,47 @@ namespace MDD4All.MCP4EA.Server.Tests
         }
 
         [Fact]
+        public void MovePackage_ChangesParent_AndKeepsContent_AfterReopen()
+        {
+            string sourcePackageGuid = _fixture.CreateScratchPackage("MovePackageSource_" + Guid.NewGuid().ToString("N"));
+            string targetPackageGuid = _fixture.CreateScratchPackage("MovePackageTarget_" + Guid.NewGuid().ToString("N"));
+            PackageInfo package = _fixture.Repository.CreatePackage(sourcePackageGuid, "Moved");
+            ElementInfo element = _fixture.Repository.CreateElement(package.Guid, "Class", "Customer", null);
+
+            PackageInfo movedPackage = _fixture.Repository.MovePackage(package.Guid, targetPackageGuid);
+
+            // Without reopening, so that the cached model is checked as well.
+            Assert.Equal(targetPackageGuid, movedPackage.ParentPackageGuid);
+            Assert.Empty(_fixture.Repository.GetPackage(sourcePackageGuid).SubPackages);
+            Assert.Empty(_fixture.Repository.GetPackage(sourcePackageGuid).Elements);
+
+            _fixture.Repository.OpenProject(_fixture.DatabasePath);
+
+            Assert.Empty(_fixture.Repository.GetPackage(sourcePackageGuid).SubPackages);
+            Assert.Empty(_fixture.Repository.GetPackage(sourcePackageGuid).Elements);
+            Assert.Contains(_fixture.Repository.GetPackage(targetPackageGuid).SubPackages, reference => reference.Guid == package.Guid);
+            Assert.Equal(package.Guid, _fixture.Repository.GetElement(element.Guid).ParentPackageGuid);
+        }
+
+        [Fact]
+        public void MovePackage_IntoOwnSubPackage_Throws()
+        {
+            string packageGuid = _fixture.CreateScratchPackage("MovePackageCycle_" + Guid.NewGuid().ToString("N"));
+            PackageInfo subPackage = _fixture.Repository.CreatePackage(packageGuid, "SubPackage");
+
+            Assert.Throws<InvalidOperationException>(() => _fixture.Repository.MovePackage(packageGuid, subPackage.Guid));
+            Assert.Throws<InvalidOperationException>(() => _fixture.Repository.MovePackage(packageGuid, packageGuid));
+        }
+
+        [Fact]
+        public void MovePackage_RootPackage_Throws()
+        {
+            string targetPackageGuid = _fixture.CreateScratchPackage("MovePackageRoot_" + Guid.NewGuid().ToString("N"));
+
+            Assert.Throws<InvalidOperationException>(() => _fixture.Repository.MovePackage(_fixture.RootPackageGuid, targetPackageGuid));
+        }
+
+        [Fact]
         public void DeletePackage_RemovesPackage()
         {
             string packageGuid = _fixture.CreateScratchPackage("DeletePackage_" + Guid.NewGuid().ToString("N"));

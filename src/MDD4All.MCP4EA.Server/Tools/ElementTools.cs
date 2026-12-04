@@ -70,7 +70,7 @@ namespace MDD4All.MCP4EA.Server.Tools
         }
 
         [McpServerTool(Name = "move_element", ReadOnly = false, Destructive = false, Idempotent = true, OpenWorld = false)]
-        [Description("Moves an existing element, including its nested elements and child diagrams, into another package. GUID, connectors and diagram placements are preserved. A nested element becomes a direct child of the target package. Packages, Ports and ActionPins cannot be moved; the target cannot be a root package.")]
+        [Description("Moves an existing element, including its nested elements and child diagrams, into another package. GUID, connectors and diagram placements are preserved. A nested element becomes a direct child of the target package. Ports and ActionPins cannot be moved, and packages are moved with move_package; the target cannot be a root package.")]
         public string MoveElement(
             [Description("GUID of the element to move.")] string elementGuid,
             [Description("GUID of the target package.")] string targetPackageGuid)

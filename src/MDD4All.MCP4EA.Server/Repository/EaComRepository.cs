@@ -151,6 +151,14 @@ namespace MDD4All.MCP4EA.Server.Repository
             return result;
         }
 
+        public PackageInfo MovePackage(string packageGuid, string targetPackageGuid)
+        {
+            MoveToPackageRequest request = new MoveToPackageRequest { TargetPackageGuid = targetPackageGuid };
+            PackageInfo result = PutJson<PackageInfo>($"/api/packages/{Uri.EscapeDataString(packageGuid)}/package", request);
+
+            return result;
+        }
+
         public void DeletePackage(string packageGuid)
         {
             DeleteVoid($"/api/packages/{Uri.EscapeDataString(packageGuid)}");
@@ -403,9 +411,9 @@ namespace MDD4All.MCP4EA.Server.Repository
             DeleteVoid($"/api/connectors/{Uri.EscapeDataString(connectorGuid)}");
         }
 
-        public DiagramInfo AddElementToDiagram(string diagramGuid, string elementGuid, double? left, double? top)
+        public DiagramInfo AddElementToDiagram(string diagramGuid, string elementGuid, double? left, double? top, double? width = null, double? height = null)
         {
-            AddElementToDiagramRequest request = new AddElementToDiagramRequest { ElementGuid = elementGuid, Left = left, Top = top };
+            AddElementToDiagramRequest request = new AddElementToDiagramRequest { ElementGuid = elementGuid, Left = left, Top = top, Width = width, Height = height };
             DiagramInfo result = PostJson<DiagramInfo>($"/api/diagrams/{Uri.EscapeDataString(diagramGuid)}/objects", request);
 
             return result;

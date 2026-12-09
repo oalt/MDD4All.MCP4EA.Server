@@ -44,7 +44,7 @@ namespace MDD4All.MCP4EA.Server.Tools
         }
 
         [McpServerTool(Name = "update_element", ReadOnly = false, Destructive = false, Idempotent = true, OpenWorld = false)]
-        [Description("Updates name, stereotype, notes, classifier, nesting parent and/or subtype of an existing element. Omitted fields are left unchanged.")]
+        [Description("Updates name, stereotype, notes, classifier, nesting parent and/or subtype of an existing element. For the embedded elements Port, ActionPin and ActivityParameter, classifierId sets the element's PropertyType (the type shown in the element properties, readable as propertyType) and leaves ClassifierID untouched; for all other elements (e.g. Object) it sets the ClassifierID. Omitted fields are left unchanged.")]
         public string UpdateElement(
             [Description("GUID of the element to update.")] string elementGuid,
             [Description("New name, or omit to leave unchanged.")] string? name = null,

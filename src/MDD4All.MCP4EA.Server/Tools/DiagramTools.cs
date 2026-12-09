@@ -41,18 +41,19 @@ namespace MDD4All.MCP4EA.Server.Tools
         }
 
         [McpServerTool(Name = "update_diagram", ReadOnly = false, Destructive = false, Idempotent = true, OpenWorld = false)]
-        [Description("Updates name, notes and/or stereotype of an existing diagram. Omitted fields are left unchanged. The diagram's type (e.g. Logical for Class diagrams, Sequence) cannot be changed after creation - that is a fixed property in Enterprise Architect's Automation API; create a new diagram of the desired type instead.")]
+        [Description("Updates name, notes, stereotype and/or StyleEx of an existing diagram. For diagrams of an MDG technology StyleEx contains MDGDgm=\"<Technology>::<Diagram type>\"; (read it from the diagram info). Omitted fields are left unchanged. The diagram's type (e.g. Logical for Class diagrams, Sequence) cannot be changed after creation - that is a fixed property in Enterprise Architect's Automation API; create a new diagram of the desired type instead.")]
         public string UpdateDiagram(
             [Description("GUID of the diagram to update.")] string diagramGuid,
             [Description("New name, or omit to leave unchanged.")] string? name = null,
             [Description("New notes, or omit to leave unchanged.")] string? notes = null,
-            [Description("New stereotype, or omit to leave unchanged.")] string? stereotype = null)
+            [Description("New stereotype, or omit to leave unchanged.")] string? stereotype = null,
+            [Description("New StyleEx string (replaces the whole value), or omit to leave unchanged.")] string? styleEx = null)
         {
             string result;
 
             try
             {
-                DiagramInfo diagramInfo = _repository.UpdateDiagram(diagramGuid, name, notes, stereotype);
+                DiagramInfo diagramInfo = _repository.UpdateDiagram(diagramGuid, name, notes, stereotype, styleEx);
                 result = JsonSerializer.Serialize(diagramInfo, EaComRepository.SerializerOptions);
             }
             catch (Exception exception) when (exception is not McpException)
@@ -150,7 +151,7 @@ namespace MDD4All.MCP4EA.Server.Tools
         }
 
         [McpServerTool(Name = "update_diagram_object", ReadOnly = false, Destructive = false, Idempotent = true, OpenWorld = false)]
-        [Description("Updates the position, size and/or display order of an element already placed on a diagram (its DiagramObject), without removing and re-adding it. The element must already be on the diagram - use add_element_to_diagram first if not. Omitted fields are left unchanged.")]
+        [Description("Updates the position, size, display order and/or label placement of an element already placed on a diagram (its DiagramObject), without removing and re-adding it. The label offset/size (labelOffsetX/Y, labelWidth/Height) moves the label of an element such as a Port; the current values are returned per object in the diagram info. The element must already be on the diagram - use add_element_to_diagram first if not. Omitted fields are left unchanged.")]
         public string UpdateDiagramObject(
             [Description("GUID of the diagram.")] string diagramGuid,
             [Description("GUID of the element whose placement is being updated.")] string elementGuid,
@@ -158,13 +159,17 @@ namespace MDD4All.MCP4EA.Server.Tools
             [Description("New vertical position, or omit to leave unchanged.")] double? top = null,
             [Description("New width, or omit to leave unchanged.")] double? width = null,
             [Description("New height, or omit to leave unchanged.")] double? height = null,
-            [Description("New display/tab order among the diagram's other elements, or omit to leave unchanged.")] int? sequence = null)
+            [Description("New display/tab order among the diagram's other elements, or omit to leave unchanged.")] int? sequence = null,
+            [Description("New horizontal offset of the element's label (e.g. of a Port) from its default position, or omit to leave unchanged.")] int? labelOffsetX = null,
+            [Description("New vertical offset of the element's label from its default position, or omit to leave unchanged.")] int? labelOffsetY = null,
+            [Description("New width of the element's label, or omit to leave unchanged.")] int? labelWidth = null,
+            [Description("New height of the element's label, or omit to leave unchanged.")] int? labelHeight = null)
         {
             string result;
 
             try
             {
-                DiagramInfo diagramInfo = _repository.UpdateDiagramObject(diagramGuid, elementGuid, left, top, width, height, sequence);
+                DiagramInfo diagramInfo = _repository.UpdateDiagramObject(diagramGuid, elementGuid, left, top, width, height, sequence, labelOffsetX, labelOffsetY, labelWidth, labelHeight);
                 result = JsonSerializer.Serialize(diagramInfo, EaComRepository.SerializerOptions);
             }
             catch (Exception exception) when (exception is not McpException)
@@ -197,7 +202,7 @@ namespace MDD4All.MCP4EA.Server.Tools
         }
 
         [McpServerTool(Name = "update_diagram_link", ReadOnly = false, Destructive = false, Idempotent = true, OpenWorld = false)]
-        [Description("Updates how an existing connector is shown on a diagram (its DiagramLink), without removing and re-adding it. The connector must already be shown on the diagram - use create_diagram_link first if not (EA also creates the DiagramLink automatically once both the connector's source and target elements are placed on the diagram). Omitted fields are left unchanged.")]
+        [Description("Updates how an existing connector is shown on a diagram (its DiagramLink), without removing and re-adding it. The connector must already be shown on the diagram - use create_diagram_link first if not (EA also creates the DiagramLink automatically once both the connector's source and target elements are placed on the diagram). lineColor and lineWidth only change the Color and LWidth entries of the style and keep the rest of it; the DiagramLink must exist first (create_diagram_link). Omitted fields are left unchanged.")]
         public string UpdateDiagramLink(
             [Description("GUID of the diagram.")] string diagramGuid,
             [Description("GUID of the connector whose diagram appearance is being updated.")] string connectorGuid,
@@ -205,13 +210,15 @@ namespace MDD4All.MCP4EA.Server.Tools
             [Description("New path (custom bend points), or omit to leave unchanged.")] string? path = null,
             [Description("New geometry string, or omit to leave unchanged.")] string? geometry = null,
             [Description("New style string, or omit to leave unchanged.")] string? style = null,
-            [Description("New instance ID, or omit to leave unchanged.")] int? instanceId = null)
+            [Description("New instance ID, or omit to leave unchanged.")] int? instanceId = null,
+            [Description("Line color as #RRGGBB, e.g. #FF0000 for red; keeps the rest of the style. Omit to leave unchanged.")] string? lineColor = null,
+            [Description("Line width in pixels; keeps the rest of the style. Omit to leave unchanged.")] int? lineWidth = null)
         {
             string result;
 
             try
             {
-                DiagramInfo diagramInfo = _repository.UpdateDiagramLink(diagramGuid, connectorGuid, hidden, path, geometry, style, instanceId);
+                DiagramInfo diagramInfo = _repository.UpdateDiagramLink(diagramGuid, connectorGuid, hidden, path, geometry, style, instanceId, lineColor, lineWidth);
                 result = JsonSerializer.Serialize(diagramInfo, EaComRepository.SerializerOptions);
             }
             catch (Exception exception) when (exception is not McpException)

@@ -346,9 +346,9 @@ namespace MDD4All.MCP4EA.Server.Repository
             return result;
         }
 
-        public DiagramInfo UpdateDiagram(string diagramGuid, string? name, string? notes, string? stereotype)
+        public DiagramInfo UpdateDiagram(string diagramGuid, string? name, string? notes, string? stereotype, string? styleEx = null)
         {
-            UpdateDiagramRequest request = new UpdateDiagramRequest { Name = name, Notes = notes, Stereotype = stereotype };
+            UpdateDiagramRequest request = new UpdateDiagramRequest { Name = name, Notes = notes, Stereotype = stereotype, StyleEx = styleEx };
             DiagramInfo result = PutJson<DiagramInfo>($"/api/diagrams/{Uri.EscapeDataString(diagramGuid)}", request);
 
             return result;
@@ -426,9 +426,9 @@ namespace MDD4All.MCP4EA.Server.Repository
             return result;
         }
 
-        public DiagramInfo UpdateDiagramObject(string diagramGuid, string elementGuid, double? left, double? top, double? width, double? height, int? sequence)
+        public DiagramInfo UpdateDiagramObject(string diagramGuid, string elementGuid, double? left, double? top, double? width, double? height, int? sequence, int? labelOffsetX = null, int? labelOffsetY = null, int? labelWidth = null, int? labelHeight = null)
         {
-            UpdateDiagramObjectRequest request = new UpdateDiagramObjectRequest { Left = left, Top = top, Width = width, Height = height, Sequence = sequence };
+            UpdateDiagramObjectRequest request = new UpdateDiagramObjectRequest { Left = left, Top = top, Width = width, Height = height, Sequence = sequence, LabelOffsetX = labelOffsetX, LabelOffsetY = labelOffsetY, LabelWidth = labelWidth, LabelHeight = labelHeight };
             DiagramInfo result = PutJson<DiagramInfo>($"/api/diagrams/{Uri.EscapeDataString(diagramGuid)}/objects/{Uri.EscapeDataString(elementGuid)}", request);
 
             return result;
@@ -442,9 +442,9 @@ namespace MDD4All.MCP4EA.Server.Repository
             return result;
         }
 
-        public DiagramInfo UpdateDiagramLink(string diagramGuid, string connectorGuid, bool? hidden, string? path, string? geometry, string? style, int? instanceId)
+        public DiagramInfo UpdateDiagramLink(string diagramGuid, string connectorGuid, bool? hidden, string? path, string? geometry, string? style, int? instanceId, string? lineColor = null, int? lineWidth = null)
         {
-            UpdateDiagramLinkRequest request = new UpdateDiagramLinkRequest { Hidden = hidden, Path = path, Geometry = geometry, Style = style, InstanceId = instanceId };
+            UpdateDiagramLinkRequest request = new UpdateDiagramLinkRequest { Hidden = hidden, Path = path, Geometry = geometry, Style = style, InstanceId = instanceId, LineColor = lineColor, LineWidth = lineWidth };
             DiagramInfo result = PutJson<DiagramInfo>($"/api/diagrams/{Uri.EscapeDataString(diagramGuid)}/links/{Uri.EscapeDataString(connectorGuid)}", request);
 
             return result;

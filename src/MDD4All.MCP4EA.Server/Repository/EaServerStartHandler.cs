@@ -22,6 +22,8 @@ namespace MDD4All.MCP4EA.Server.Repository
         {
             HttpResponseMessage result;
 
+            await _launcher.EnsureInstalledAsync(cancellationToken);
+
             try
             {
                 result = await base.SendAsync(request, cancellationToken);

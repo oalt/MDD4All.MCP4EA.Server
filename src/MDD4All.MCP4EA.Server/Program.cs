@@ -49,7 +49,19 @@ namespace MDD4All.MCP4EA.Server
             string eaServerUrl = ExtractArgumentValue(args, "--ea-server-url") ?? "http://localhost:5295";
             string? eaServerTaskName = ExtractArgumentValue(args, "--ea-server-task");
 
-            EaServerLauncher eaServerLauncher = new EaServerLauncher(eaServerUrl, eaServerTaskName);
+            // The released package contains the EA server. With a project directory this server
+            // installs it and registers the task itself. In a development build there is nothing to
+            // install, the task is registered with register-easerver-task.ps1.
+            string? projectDirectory = ExtractArgumentValue(args, "--project-directory");
+            EaServerInstallation? installation = null;
+
+            if (!string.IsNullOrWhiteSpace(projectDirectory) && eaServerTaskName is not null && EaServerInstallation.IsBundled)
+            {
+                installation = new EaServerInstallation(EaServerInstallation.DefaultBundleDirectory,
+                                                        projectDirectory, eaServerUrl, eaServerTaskName);
+            }
+
+            EaServerLauncher eaServerLauncher = new EaServerLauncher(eaServerUrl, eaServerTaskName, installation);
 
             builder.Services.AddSingleton(_ => new EaComRepository(eaServerUrl, new EaServerStartHandler(eaServerLauncher)));
 

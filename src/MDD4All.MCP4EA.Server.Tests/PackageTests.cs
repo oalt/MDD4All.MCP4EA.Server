@@ -100,5 +100,49 @@ namespace MDD4All.MCP4EA.Server.Tests
             Assert.Contains(tree.SubPackages, node => node.Name == "SubPackage");
             Assert.Contains(tree.Elements, node => node.Name == "TopLevelClass");
         }
+
+        [Fact]
+        public void GetPackageTree_DoesNotListSubPackagesAsElements()
+        {
+            string packageGuid = _fixture.CreateScratchPackage("TreeNoDuplicate_" + Guid.NewGuid().ToString("N"));
+            PackageInfo subPackage = _fixture.Repository.CreatePackage(packageGuid, "SubPackage");
+            _fixture.Repository.CreateElement(packageGuid, "Class", "TopLevelClass", null);
+
+            PackageTreeNode tree = _fixture.Repository.GetPackageTree(packageGuid, 5, true, true, false);
+
+            Assert.Equal(subPackage.Guid, Assert.Single(tree.SubPackages).Guid);
+            Assert.Equal("TopLevelClass", Assert.Single(tree.Elements).Name);
+            Assert.Null(tree.SubPackages[0].ContentOmitted);
+        }
+
+        [Fact]
+        public void GetPackageTree_BelowMaxDepth_ListsSubPackagesWithoutContent()
+        {
+            string packageGuid = _fixture.CreateScratchPackage("TreeDepth_" + Guid.NewGuid().ToString("N"));
+            PackageInfo subPackage = _fixture.Repository.CreatePackage(packageGuid, "SubPackage");
+            _fixture.Repository.CreateElement(subPackage.Guid, "Class", "HiddenClass", null);
+
+            PackageTreeNode tree = _fixture.Repository.GetPackageTree(packageGuid, 0, true, true, false);
+
+            PackageTreeNode omitted = Assert.Single(tree.SubPackages);
+            Assert.Equal(subPackage.Guid, omitted.Guid);
+            Assert.True(omitted.ContentOmitted);
+            Assert.Empty(omitted.Elements);
+            Assert.Empty(tree.Elements);
+        }
+
+        [Fact]
+        public void GetPackageTree_WithConnectors_ReturnsPackageConnectors()
+        {
+            string packageGuid = _fixture.CreateScratchPackage("TreeConnectors_" + Guid.NewGuid().ToString("N"));
+            PackageInfo source = _fixture.Repository.CreatePackage(packageGuid, "Source");
+            PackageInfo target = _fixture.Repository.CreatePackage(packageGuid, "Target");
+            ConnectorInfo connector = _fixture.Repository.CreateConnector(source.Guid, target.Guid, "Dependency", null);
+
+            PackageTreeNode tree = _fixture.Repository.GetPackageTree(packageGuid, 5, true, true, true);
+
+            PackageTreeNode sourceNode = Assert.Single(tree.SubPackages, node => node.Guid == source.Guid);
+            Assert.Contains(sourceNode.Connectors, reference => reference.Guid == connector.Guid);
+        }
     }
 }

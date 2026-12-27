@@ -2,6 +2,7 @@ using System.Net.Http;
 using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
+using MDD4All.MCP4EA.DataModels.Contracts;
 
 namespace MDD4All.MCP4EA.Server.Repository
 {
@@ -23,6 +24,12 @@ namespace MDD4All.MCP4EA.Server.Repository
             HttpResponseMessage result;
 
             await _launcher.EnsureInstalledAsync(cancellationToken);
+
+            // The token is only meant for an EA server on this computer.
+            if (request.RequestUri is { IsLoopback: true })
+            {
+                request.Headers.Add(EaServerAccessToken.HeaderName, EaServerAccessToken.GetOrCreate());
+            }
 
             try
             {

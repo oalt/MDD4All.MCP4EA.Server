@@ -22,7 +22,15 @@
     <Description>MCP server for Sparx Systems Enterprise Architect.</Description>
     <PackageTags>MCP EnterpriseArchitect</PackageTags>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageProjectUrl>https://github.com/specificator/mcp4ea-marketplace</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/oalt/MDD4All.MCP4EA.Server</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
   </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.10" />

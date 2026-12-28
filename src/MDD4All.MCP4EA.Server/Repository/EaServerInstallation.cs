@@ -21,16 +21,13 @@ namespace MDD4All.MCP4EA.Server.Repository
 
         private readonly string _installRoot;
 
-        private readonly string _projectDirectory;
-
         private readonly string _eaServerUrl;
 
         private readonly string _taskName;
 
-        public EaServerInstallation(string bundleDirectory, string projectDirectory, string eaServerUrl, string taskName)
+        public EaServerInstallation(string bundleDirectory, string eaServerUrl, string taskName)
         {
             _bundleDirectory = bundleDirectory;
-            _projectDirectory = Path.GetFullPath(projectDirectory);
             _eaServerUrl = eaServerUrl;
             _taskName = taskName;
             _installRoot = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "MCP4EA");
@@ -69,11 +66,6 @@ namespace MDD4All.MCP4EA.Server.Repository
         // Must only be called while the EA server of this installation is not running.
         public async Task InstallAsync(CancellationToken cancellationToken)
         {
-            if (!Directory.Exists(_projectDirectory))
-            {
-                throw new InvalidOperationException($"The project directory '{_projectDirectory}' does not exist. Change it in the settings of the plugin.");
-            }
-
             CopyFiles();
 
             string definition = CreateTaskDefinition();
@@ -165,9 +157,6 @@ namespace MDD4All.MCP4EA.Server.Repository
         {
             XNamespace task = "http://schemas.microsoft.com/windows/2004/02/mit/task";
 
-            // A trailing backslash would escape the closing quote of the argument.
-            string projectDirectory = _projectDirectory.EndsWith('\\') ? _projectDirectory + "\\" : _projectDirectory;
-
             XElement definition = new XElement(task + "Task",
                 new XAttribute("version", "1.2"),
                 new XElement(task + "RegistrationInfo",
@@ -187,7 +176,7 @@ namespace MDD4All.MCP4EA.Server.Repository
                     new XAttribute("Context", "Author"),
                     new XElement(task + "Exec",
                         new XElement(task + "Command", TargetExecutable),
-                        new XElement(task + "Arguments", $"--project-directory \"{projectDirectory}\" --urls {_eaServerUrl}"),
+                        new XElement(task + "Arguments", $"--urls {_eaServerUrl}"),
                         new XElement(task + "WorkingDirectory", TargetDirectory))));
 
             return definition.ToString();

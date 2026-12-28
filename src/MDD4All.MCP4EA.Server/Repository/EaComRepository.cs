@@ -52,9 +52,9 @@ namespace MDD4All.MCP4EA.Server.Repository
             PostVoid("/api/projects/close", new { });
         }
 
-        public IReadOnlyList<string> ListAvailableProjects()
+        public IReadOnlyList<string> ListAvailableProjects(string directory)
         {
-            List<string> result = GetJson<List<string>>("/api/projects");
+            List<string> result = GetJson<List<string>>($"/api/projects?directory={Uri.EscapeDataString(directory)}");
 
             return result;
         }
